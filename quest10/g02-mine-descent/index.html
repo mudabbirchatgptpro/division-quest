@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><script src="../../lib/pq-sync.js"></script><script src="../../lib/pq-beat.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deep Mine Descent</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="scene"></canvas>
+
+<div id="hud" class="hidden">
+  <a id="backBtn" class="hudbtn" href="../index.html">&#8592; Quest Map</a>
+  <div class="hudlogo">DEEP MINE<span>DESCENT</span></div>
+  <div class="stat" id="statDepth" title="Your depth score"><i>&#9935;</i><b id="depthVal">0</b><small>m</small></div>
+  <div class="stat gems" id="statGems" title="Gems"><i>&#128142;</i><b id="gemVal">0</b></div>
+  <div class="stat streak" id="statStreak" title="Clean steps in a row"><i>&#128293;</i><b id="streakVal">0</b></div>
+  <div class="stat rival" id="statRival" title="Mr. Mudabbir's depth"><i>&#128119;</i><span>Mr. M</span><b id="rivalVal">0</b><small>m</small></div>
+  <div class="hudspacer"></div>
+  <button id="bagBtn" class="hudbtn" title="Loot bag">&#127890; <span id="bagCount">0</span></button>
+  <button id="ruleBookBtn" class="hudbtn" title="Rules mastered">&#128214; Rule Book <span id="ruleCount">0&#9733; / 6</span></button>
+  <button id="muteBtn" class="hudbtn icon" title="Sound on/off">&#128266;</button>
+</div>
+
+<div id="bossBar" class="hidden"><div class="bname">ROCKJAW THE CORE WORM</div><div class="btrack"><div id="bossFill"></div></div></div>
+
+<div id="panel" class="hidden">
+  <div id="panelHead">
+    <div id="stageChip">LAYER 1</div>
+    <div id="itemCount"></div>
+  </div>
+  <div id="loopBar">
+    <div class="lp" data-s="div"><b>D</b>ivide</div><div class="arr">&#8250;</div>
+    <div class="lp" data-s="mul"><b>M</b>ultiply</div><div class="arr">&#8250;</div>
+    <div class="lp" data-s="sub"><b>S</b>ubtract</div><div class="arr">&#8250;</div>
+    <div class="lp" data-s="bring"><b>B</b>ring down</div>
+  </div>
+  <div id="prompt"></div>
+  <div id="hint"></div>
+  <div id="work"></div>
+  <div id="controls"></div>
+</div>
+
+<div id="toastLayer"></div>
+<div id="banner"></div>
+<div id="modalLayer"></div>
+
+<div id="title" class="screen">
+  <div class="titleInner">
+    <div class="titleKicker">A long-division drilling adventure</div>
+    <h1 class="titleLogo"><span class="t1">DEEP MINE</span><span class="t2">DESCENT</span></h1>
+    <p class="titleTag">Run, jump and stomp to every drill site.<br>Blast the rock with long division. Hardest rock first!<br>Mr. Mudabbir's cart says he'll get there before you.</p>
+    <p class="titleKeys"><kbd>&larr;</kbd><kbd>&rarr;</kbd> or <kbd>A</kbd><kbd>D</kbd> run &nbsp;&middot;&nbsp; <kbd>SPACE</kbd> jump</p>
+    <button id="startBtn" class="bigbtn">&#9935; START DRILLING</button>
+    <button id="skipBtn" class="linkbtn">Skip intro &#8250;</button>
+    <p class="titleSecret">Old miners say the rock twinkles where diamonds hide...</p>
+  </div>
+</div>
+
+<script src="items.js"></script>
+<script src="run.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

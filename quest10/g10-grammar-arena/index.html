@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><script src="../../lib/pq-sync.js"></script><script src="../../lib/pq-beat.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grammar Arena</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"../../lib/three.module.min.js","three/addons/controls/OrbitControls.js":"../../lib/OrbitControls.js"}}</script>
+</head>
+<body>
+<div id="bubbles"></div>
+<div id="obj" class="hidden"></div>
+<div id="tut" class="hidden"><b>MOVE</b> WASD / arrows &nbsp;·&nbsp; <b>JUMP</b> SPACE &nbsp;·&nbsp; stomp slimes, grab the crystals, dodge the shockwaves</div>
+<canvas id="c"></canvas>
+<div id="vignette"></div>
+<div id="flash"></div>
+<div id="fade"></div>
+
+<div id="ui">
+  <a id="back" class="ibtn" href="../index.html">⟵ Quest Map</a>
+
+  <div id="champ" class="hidden">
+    <div id="roundLbl">ROUND 1 OF 4</div>
+    <div id="champName">CHAMPION</div>
+    <div class="hpbar"><div id="hpGhost"></div><div id="hpFill"></div><span id="hpTxt"></span></div>
+  </div>
+
+  <div id="topright" class="hidden">
+    <div id="gems" class="chip" title="Your gems">💎 <b id="gemN">50</b></div>
+    <div id="race" class="chip" title="Mr. Mudabbir's ghost score">🤓 Mr. M <b id="ghostN">50</b></div>
+    <button id="bookBtn" class="ibtn" title="Rule Book (R)">📖 Rule Book</button>
+    <button id="muteBtn" class="ibtn" title="Mute music and sound (M)">🔊</button>
+  </div>
+
+  <div id="mastery" class="hidden"><div class="mtitle">RULE MASTERY</div><div id="mrows"></div></div>
+  <div id="powers" class="hidden"></div>
+  <div id="shields" class="hidden"></div>
+  <div id="streak" class="hidden"></div>
+
+  <div id="speech" class="hidden"><div class="sp-who">MR. MUDABBIR</div><div id="spTxt"></div></div>
+  <div id="panel" class="hidden"></div>
+  <div id="banner"></div>
+  <div id="toasts"></div>
+  <div id="floaters"></div>
+
+  <div id="modal" class="hidden"><div id="modalBox"></div></div>
+
+  <div id="title">
+    <div class="t-kicker">QUEST 10 · THE GRAND FINALE</div>
+    <h1 class="t-logo"><span>GRAMMAR</span><span>ARENA</span></h1>
+    <div class="t-sub">THE FINAL SHOWDOWN</div>
+    <div class="t-hook">
+      <div>⚔️ 4 champions · 📖 6 usage rules · 💎 high-stakes bets</div>
+      <div>Then the final boss: <b>MR. MUDABBIR</b> himself, with the hardest moves from ALL ten quests.</div>
+    </div>
+    <button id="startBtn" class="bigbtn">ENTER THE ARENA ▶</button>
+    <label class="t-skip"><input type="checkbox" id="skipIntro"> Skip the long intros (replay mode)</label>
+    <div class="t-keys">Mouse or keyboard: <b>1 2 3 4</b> to choose · <b>Enter</b> to go · <b>R</b> rule book · <b>M</b> mute</div>
+  </div>
+</div>
+
+<script type="module" src="game.js"></script>
+</body>
+</html>

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><script src="../../lib/pq-sync.js"></script><script src="../../lib/pq-beat.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Capital Cosmos</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="space"></div>
+<a id="back" class="btn ghost" href="../index.html" title="Back to Quest Map">◀ Quest Map</a>
+<div id="ui">
+  <header id="hud" class="hidden">
+    <div id="stageTag"><b id="stageName">CAPITAL COSMOS</b><div id="stageProg"><i></i></div></div>
+    <div id="race" title="Beat Mr. Mudabbir">
+      <div class="rr you"><span>PARKER</span><div class="rbar"><i id="youBar"></i></div><b id="scoreVal">0</b></div>
+      <div class="rr mr"><span>MR. M</span><div class="rbar"><i id="mrBar"></i></div><b id="rivalVal">0</b></div>
+    </div>
+    <div class="stat combo"><b id="comboVal">x1</b><small id="comboN">0 streak</small></div>
+    <div class="stat"><span>💎</span><b id="gemVal">0</b></div>
+    <div class="stat shieldStat" title="Shield"><span>🛡️</span><div id="shield"></div></div>
+    <div id="ups" title="Your upgrades"></div>
+    <button id="ruleBtn" class="btn" title="Rule Book (B)">📘 Rules</button>
+    <button id="muteBtn" class="btn sq" title="Sound (M)">🔊</button>
+    <button id="fsBtn" class="btn sq" title="Fullscreen">⛶</button>
+  </header>
+  <div id="bossBar" class="hidden"><span id="bossLbl">MOTHERSHIP</span><div class="bm"><i id="bossFill"></i></div><span id="bossTxt"></span></div>
+  <main id="play">
+    <div id="prompt"></div>
+    <div id="train"></div>
+    <div id="dock"></div>
+  </main>
+  <div id="mastery" class="hidden" title="Rule mastery (click to open)"></div>
+</div>
+
+
+<div id="overlay"></div>
+<div id="book"></div>
+<div id="secretLayer"></div>
+<div id="toasts"></div>
+<script src="../../lib/phaser.min.js"></script>
+<script src="audio.js"></script>
+<script src="items.js"></script>
+<script src="scene.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

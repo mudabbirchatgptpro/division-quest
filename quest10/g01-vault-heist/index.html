@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><script src="../../lib/pq-sync.js"></script><script src="../../lib/pq-beat.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vault Heist: The Decimal Job</title>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"../../lib/three.module.min.js","three/addons/controls/OrbitControls.js":"../../lib/OrbitControls.js"}}</script>
+</head>
+<body>
+<div id="app">
+  <canvas id="gl"></canvas>
+  <canvas id="sneak" class="hidden"></canvas>
+  <div id="scanlines"></div>
+  <div id="vignette"></div>
+  <div id="flash"></div>
+
+  <header id="hud" class="hidden">
+    <a id="back" class="btn ghost" href="../index.html" title="Back to Quest Map">◀ Quest Map</a>
+    <div id="stageTag"><div id="stageName">LOBBY</div><div id="pips"></div></div>
+    <div id="hudRight">
+      <div id="race" title="Beat Mr. Mudabbir's score">
+        <div class="raceRow you"><span class="who">PARKER</span><div class="raceBar"><i id="youBar"></i></div><b id="youScore">0</b></div>
+        <div class="raceRow mr"><span class="who">MR. M</span><div class="raceBar"><i id="mrBar"></i></div><b id="mrScore">0</b></div>
+      </div>
+      <div class="chip gold" title="Gold"><span class="ico">🪙</span><b id="goldVal">0</b></div>
+      <div class="chip gems" title="Gems found"><span class="ico">💎</span><b id="gemVal">0</b></div>
+      <button id="ruleBtn" class="btn icon" title="Rule Book (R)">📕<span>Rules</span></button>
+      <button id="muteBtn" class="btn icon sq" title="Sound on/off (M)">🔊</button>
+      <button id="fsBtn" class="btn icon sq" title="Fullscreen">⛶</button>
+    </div>
+  </header>
+
+  <div id="alarm" class="hidden"><span>ALARM</span><div class="meter"><i id="alarmFill"></i></div></div>
+  <div id="gadgets" class="hidden"></div>
+  <div id="bossbar" class="hidden"><div class="bname">⚠ LASER GUARDIAN AI ⚠</div><div class="bmeter"><i id="bossFill"></i></div><div id="bossHP"></div></div>
+
+  <main id="panel" class="hidden"></main>
+  <div id="toasts"></div>
+  <div id="modal" class="hidden"><div id="modalCard" class="card"></div></div>
+</div>
+<script type="module" src="game.js"></script>
+</body>
+</html>

@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><script src="../../lib/pq-sync.js"></script><script src="../../lib/pq-beat.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clause Kart</title>
+<link rel="stylesheet" href="style.css?v=3">
+<script type="importmap">{"imports":{"three":"../../lib/three.module.min.js","three/addons/controls/OrbitControls.js":"../../lib/OrbitControls.js"}}</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="speedlines"></div>
+<div id="flash"></div>
+<div id="warp"><div class="warptxt">SHORTCUT TUNNEL</div></div>
+
+<div id="bubbles"></div>
+<div id="hud" class="hidden">
+  <a class="backbtn" href="../index.html">⟵ Quest Map</a>
+  <div id="topbar">
+    <div id="trackname">NEON NEBULA SPEEDWAY</div>
+    <div id="prog">
+      <div id="progline"></div>
+      <div class="pm" id="pmM" title="Mr. Mudabbir">M</div>
+      <div class="pm" id="pmY" title="You">P</div>
+      <div id="pflag">🏁</div>
+    </div>
+    <div id="bossbar" class="hidden"><div id="bossname">🐉 DRAGON KART</div><div id="hpwrap"><div id="hp"></div></div></div>
+    <div id="gatecount">GATE 1 / 16</div>
+  </div>
+  <div id="topright">
+    <div id="gems" class="chip">💎 <span id="gemN">0</span></div>
+    <button id="bookBtn" class="ibtn" title="Rule Book (R)">📖 Rules <span id="bookN">0</span></button>
+    <button id="muteBtn" class="ibtn" title="Mute (M)">🔊</button>
+    <button id="fsBtn" class="ibtn" title="Fullscreen">⛶</button>
+  </div>
+  <div id="mastery"></div>
+  <div id="mrm" class="hidden"><div class="mrmface">🤓</div><div id="mrmtxt"></div></div>
+  <div id="qpanel" class="hidden">
+    <div id="qtag"></div>
+    <div id="qprompt"></div>
+    <div id="qsent"></div>
+    <div id="typebox" class="hidden">
+      <div id="tparts"></div>
+      <div class="trow"><input id="tin" autocomplete="off" spellcheck="false" placeholder="Type the combined sentence (capitals count!)..."><button id="tgo" class="btn">FIRE ❄️</button></div>
+    </div>
+    <div id="betbar" class="hidden"></div>
+  </div>
+  <div id="crawl" class="hidden"></div>
+  <div id="tut" class="hidden"></div>
+  <div id="lanes"></div>
+  <div id="ctrlhint">Drive into your answer lane <b>← →</b> &nbsp;·&nbsp; <b>↑ / Enter</b> go &nbsp;·&nbsp; shortcut <b>1 2 3</b> or click a card</div>
+  <div id="botleft"><div id="driftm"><i></i><span>DRIFT</span></div><div id="speedo"><span id="spd">0</span><small>km/h</small></div><div id="upg"></div></div>
+  <div id="toasts"></div>
+  <div id="bigtoasts"></div>
+</div>
+
+<div id="countdown" class="hidden"></div>
+
+<div id="title">
+  <div class="tback"><a class="backbtn" href="../index.html">⟵ Quest Map</a></div>
+  <div class="tlogo">
+    <div class="tsub">PARKER'S NEON GRAND PRIX</div>
+    <h1><span>CLAUSE</span><span>KART</span></h1>
+    <div class="ttag">Drive ZIP and Rolf the cat. Drift, jump, dodge Comma Gremlins. Drive through the right answer. Beat Mr. Mudabbir. Send the Dragon Kart home.</div>
+  </div>
+  <div class="tbubble"><span>🤓</span><div><b>Mr. Mudabbir:</b> "Bet you can't out-glue me, Parker. I've never missed a comma."</div></div>
+  <div class="tracks">
+    <div class="tcard" style="--c:#ff3df2">🌌<b>Neon Nebula</b><small>FANBOYS · sentence types · hidden (You)</small></div>
+    <div class="tcard" style="--c:#b6ff3b">🏜️<b>Glitch Canyon</b><small>because · comma flip · subject | predicate</small></div>
+    <div class="tcard" style="--c:#ff8a3d">🌋<b>Volcano Loop</b><small>run-ons · splices · ; however,</small></div>
+    <div class="tcard" style="--c:#ffd23d">🐉<b>Dragon's Spire</b><small>BOSS: type the combo</small></div>
+  </div>
+  <div class="tbtns">
+    <button id="startBtn" class="btn big">START RACE ▶</button>
+    <button id="quickBtn" class="btn ghost">Skip intros (replay)</button>
+  </div>
+  <div class="thint"><b>← →</b> steer · <b>↑</b> gas · <b>↓</b> brake · <b>SPACE</b> drift · ~15 minutes · press <b>Enter</b> to start</div>
+</div>
+
+<div id="modal" class="hidden"><div id="mcard"></div></div>
+
+<script type="module" src="game.js?v=3"></script>
+</body>
+</html>

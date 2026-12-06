@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><script src="../../lib/pq-sync.js"></script><script src="../../lib/pq-beat.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spell Brawl</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <div id="topbar">
+    <a class="tb-btn" id="backBtn" href="../index.html">⬅ Quest Map</a>
+    <div id="gems">💎 0</div>
+    <div id="race">
+      <div class="race-row" id="raceYou"><b>YOU</b><div class="race-bar"><div class="race-fill" style="width:0%"></div></div><span class="race-n">0</span></div>
+      <div class="race-row" id="raceMr"><b>MR. MUDABBIR</b><div class="race-bar"><div class="race-fill" style="width:0%"></div></div><span class="race-n">0</span></div>
+    </div>
+    <div id="mrFace"><div id="mrBubble"></div></div>
+    <div id="eggSlot" title="A secret slot..."></div>
+    <button class="tb-btn" id="bookBtn">📖 Rule Book</button>
+    <button class="tb-btn" id="muteBtn" title="Music and sound">🔊</button>
+  </div>
+  <div id="arena">
+    <div id="arenaBg"></div>
+    <div id="arenaDecor"></div>
+    <div class="floor"></div><div class="rune"></div>
+    <div id="mastery"></div>
+    <div id="arenaName"></div>
+    <div id="combo">x2 COMBO</div>
+    <div id="buddy"></div>
+    <div class="fighter" id="pSlot">
+      <div class="hpPlate"><div class="hpName" id="pName">-</div><div class="hpBar"><div class="hpLag" id="pLag"></div><div class="hpFill" id="pHp"></div></div></div>
+      <div class="aura" id="pAura"></div>
+      <div id="rolfPet"></div>
+      <div class="body" id="pBody"></div>
+    </div>
+    <div class="fighter" id="eSlot">
+      <div class="hpPlate"><div class="hpName" id="eName">-</div><div class="hpBar"><div class="hpLag" id="eLag"></div><div class="hpFill" id="eHp"></div></div></div>
+      <div class="body" id="eBody"></div>
+    </div>
+    <div id="banner"></div>
+    <div id="praise"></div>
+  </div>
+  <div id="panel">
+    <div id="card">
+      <div id="cardBadge"></div>
+      <div id="cardRule"><span id="cardIcon"></span><span id="cardName"></span><span class="tag" id="cardTag"></span><span id="cardDiff"></span></div>
+      <div id="cardPrompt"></div>
+      <div id="cardHint"></div>
+    </div>
+    <div id="act">
+      <div id="typeRow"><input id="spellIn" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="20" placeholder="type the spell..."><button class="big-btn lime" id="castBtn">CAST ⚡</button></div>
+      <div id="choices"></div>
+      <div id="actHint">Type the whole word, then press Enter to cast.</div>
+    </div>
+  </div>
+</div>
+<canvas id="fx"></canvas>
+
+<div class="screen" id="scr"></div>
+
+<script src="items.js"></script>
+<script src="run.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

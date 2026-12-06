@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><script src="../../lib/pq-sync.js"></script><script src="../../lib/pq-beat.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pattern Portal</title>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"../../lib/three.module.min.js","three/addons/controls/OrbitControls.js":"../../lib/OrbitControls.js"}}</script>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<div id="flash"></div>
+<div id="app">
+  <a id="back" class="btn ghost" href="../index.html">← Quest Map</a>
+  <div id="hud" class="hidden">
+    <div id="worldChip">NEON NEBULA</div>
+    <div id="race">
+      <div class="racer you"><span class="rn">You</span><span id="youScore">0</span></div>
+      <div id="raceBar"><div id="raceYou"></div><div id="raceGhost"></div></div>
+      <div class="racer ghostr"><span id="ghostScore">0</span><span class="rn">🧑‍🏫 Mudabbir</span></div>
+    </div>
+    <div class="hudR">
+      <div class="pill" title="Gems"><span>💎</span><b id="gems">50</b></div>
+      <div class="pill" title="Streak"><span>🔥</span><b id="streak">0</b></div>
+      <button id="bookBtn" class="btn small">📖 Rules <b id="ruleCount">0</b></button>
+      <button id="muteBtn" class="btn small icon" title="Mute">🔊</button>
+    </div>
+  </div>
+  <div id="taunt" class="hidden"></div>
+  <div id="bossbar" class="hidden"><div class="bn">⚠ CHAOS CORE</div><div class="hpwrap"><div id="hp"></div></div></div>
+  <div id="laneQ" class="hidden"></div>
+  <div id="panel" class="hidden"></div>
+  <div id="overlay" class="hidden"></div>
+  <div id="toasts"></div>
+  <button id="secret" class="hidden" aria-label="strange glint">
+    <svg viewBox="0 0 100 100" width="44" height="44"><path d="M50 50 m0 0 a2 2 0 0 1 2 2 a4 4 0 0 1 -4 4 a6 6 0 0 1 -6 -6 a10 10 0 0 1 10 -10 a16 16 0 0 1 16 16 a26 26 0 0 1 -26 26 a42 42 0 0 1 -42 -42" fill="none" stroke="#ffd700" stroke-width="4" stroke-linecap="round"/></svg>
+  </button>
+  <div id="abil"></div>
+</div>
+<script type="module" src="game.js"></script>
+</body>
+</html>

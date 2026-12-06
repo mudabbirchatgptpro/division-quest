@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><script src="../lib/pq-sync.js"></script><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Parker's Quest Map</title>
+<style>
+:root{--ink:#f4efff;--gold:#ffd25e;--bg:#0a0620}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:"Trebuchet MS","Avenir Next",Verdana,sans-serif;overflow-x:auto;overflow-y:hidden}
+#bg{position:fixed;inset:0;width:100%;height:100%;z-index:0}
+#fx{position:fixed;inset:0;width:100%;height:100%;z-index:80;pointer-events:none}
+header{position:fixed;top:0;left:0;right:0;z-index:10;display:flex;align-items:center;gap:18px;padding:14px 22px;min-width:900px;background:linear-gradient(#0a0620dd,#0a062000)}
+h1{margin:0;font-size:34px;letter-spacing:1px;text-shadow:0 0 18px #9a6bff,0 3px 0 #2a1470;flex:1}
+h1 small{display:block;font-size:20px;font-weight:normal;color:#cdbfff;text-shadow:none;letter-spacing:0}
+.pill{font-size:24px;font-weight:bold;padding:8px 18px;border-radius:30px;background:#ffffff14;border:2px solid #ffffff30;backdrop-filter:blur(4px);white-space:nowrap}
+.pill b{color:var(--gold)}
+#mute{font-size:26px;cursor:pointer;color:var(--ink);transition:.15s}
+#mute:hover,.pill.btn:hover{transform:scale(1.1);background:#ffffff30}
+#map{position:relative;z-index:2;width:100%;min-width:980px;height:100vh;min-height:620px}
+#stage{position:absolute;left:0;right:0;top:90px;bottom:60px}
+svg#path{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.node{position:absolute;width:120px;height:140px;margin:-70px 0 0 -60px;display:flex;flex-direction:column;align-items:center;cursor:pointer;background:none;border:0;color:var(--ink);font:inherit;padding:0;outline:none;z-index:3}
+.node .orb{position:relative;width:92px;height:92px;display:flex;align-items:center;justify-content:center;transition:transform .2s;animation:bob 3.4s ease-in-out infinite;animation-delay:var(--d)}
+.node:hover .orb,.node:focus-visible .orb{transform:scale(1.14)}
+@keyframes bob{50%{transform:translateY(-9px)}}
+.node .label{margin-top:20px;font-size:20px;font-weight:bold;text-align:center;text-shadow:0 2px 6px #000;line-height:1.1;min-height:44px}
+.node .num{position:absolute;top:-6px;left:-6px;z-index:2;width:32px;height:32px;border-radius:50%;background:#1b1050;border:2px solid #ffffff66;font-size:18px;display:flex;align-items:center;justify-content:center;font-weight:bold}
+/* locked egg */
+.node.locked .orb::before{content:"";position:absolute;width:70px;height:88px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:radial-gradient(circle at 35% 30%,#fff8 0,transparent 30%),radial-gradient(circle at 50% 60%,hsl(var(--h) 80% 55%),hsl(var(--h) 70% 22%));box-shadow:0 0 28px hsl(var(--h) 90% 60%/.8),inset 0 -8px 14px #0006;animation:glow 2.2s ease-in-out infinite alternate}
+@keyframes glow{to{box-shadow:0 0 50px hsl(var(--h) 100% 70%),inset 0 -8px 14px #0006}}
+.node.locked .orb::after{content:"?";position:relative;font-size:44px;font-weight:bold;color:#fff;text-shadow:0 0 14px hsl(var(--h) 100% 75%)}
+.node.locked .label{color:#a99bd8;font-size:18px}
+.node.locked.shake .orb{animation:shake .45s}
+@keyframes shake{20%{transform:translateX(-10px) rotate(-8deg)}50%{transform:translateX(10px) rotate(8deg)}80%{transform:translateX(-5px)}}
+/* open portal */
+.node.open .orb,.node.done .orb{font-size:50px;border-radius:50%;background:radial-gradient(circle,hsl(var(--h) 80% 30%) 0,hsl(var(--h) 80% 14%) 70%);border:4px solid hsl(var(--h) 100% 70%);box-shadow:0 0 30px hsl(var(--h) 100% 60%),inset 0 0 20px hsl(var(--h) 100% 50%/.6)}
+.node.open .orb::after{content:"";position:absolute;inset:-14px;border-radius:50%;border:3px dashed hsl(var(--h) 100% 78%);animation:spin 7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.node.done .orb{border-color:var(--gold);box-shadow:0 0 28px #ffd25e99,inset 0 0 18px #ffd25e55}
+.stars{font-size:22px;letter-spacing:2px;color:var(--gold);text-shadow:0 0 8px #ffb000;margin-top:-2px}
+.stars i{color:#ffffff30;font-style:normal;text-shadow:none}
+.forge{font-size:15px;color:#ffb98a;font-weight:normal;display:block}
+.node.forging .orb{filter:grayscale(.5)}
+#rolf{position:absolute;z-index:4;font-size:42px;margin:-120px 0 0 -22px;transition:left 1.2s cubic-bezier(.5,0,.2,1),top 1.2s cubic-bezier(.5,0,.2,1);pointer-events:none;filter:drop-shadow(0 0 10px #fff9);animation:hop 1.1s ease-in-out infinite}
+@keyframes hop{50%{transform:translateY(-10px)}}
+footer{position:fixed;bottom:14px;left:0;right:0;z-index:10;text-align:center;font-size:20px;color:#cdbfff;pointer-events:none}
+#tutor{display:none;position:fixed;bottom:14px;right:18px;z-index:11;background:#ff5e9a;color:#fff;font-weight:bold;padding:6px 14px;border-radius:20px;font-size:18px}
+#toast{position:fixed;left:50%;top:110px;transform:translate(-50%,-30px);opacity:0;z-index:60;background:#1b1050ee;border:2px solid #ffffff55;padding:14px 26px;border-radius:16px;font-size:22px;transition:.3s;pointer-events:none}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+/* reveal overlay */
+#reveal{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;flex-direction:column;background:radial-gradient(circle at 50% 45%,#2b1070ee,#05021ced);text-align:center;padding:20px}
+#reveal.on{display:flex;animation:fadein .5s}
+@keyframes fadein{from{opacity:0}}
+#hint{font-size:30px;margin-bottom:26px;text-shadow:0 0 14px #b79bff;animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.55}}
+#egg{position:relative;width:200px;height:250px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;cursor:pointer;background:radial-gradient(circle at 35% 28%,#fff9 0,transparent 28%),radial-gradient(circle at 50% 60%,hsl(var(--h) 80% 55%),hsl(var(--h) 70% 20%));box-shadow:0 0 70px hsl(var(--h) 100% 65%);animation:wob 1.4s ease-in-out infinite;display:flex;align-items:center;justify-content:center;font-size:110px;font-weight:bold;text-shadow:0 0 20px #fff}
+@keyframes wob{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg) scale(1.04)}}
+#egg.cracking{animation:rumble .12s linear infinite}
+@keyframes rumble{25%{transform:translate(-8px,2px) rotate(-5deg)}75%{transform:translate(8px,-2px) rotate(5deg)}}
+#egg.burst{animation:burst .6s forwards}
+@keyframes burst{to{transform:scale(2.6);opacity:0;filter:brightness(4)}}
+#egg svg{position:absolute;inset:0;width:100%;height:100%}
+#egg svg path{fill:none;stroke:#fff;stroke-width:5;stroke-linecap:round;stroke-dasharray:300;stroke-dashoffset:300}
+#egg.cracking svg path{animation:draw .9s forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+#card{display:none;flex-direction:column;align-items:center;max-width:760px}
+#card.on{display:flex;animation:pop .7s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{from{transform:scale(.2);opacity:0}}
+#card .big{font-size:120px;line-height:1;filter:drop-shadow(0 0 28px hsl(var(--h) 100% 65%));animation:bob 2.4s ease-in-out infinite}
+#card .tag{font-size:24px;letter-spacing:5px;color:var(--gold);margin-top:6px}
+#card h2{font-size:64px;margin:6px 0;text-shadow:0 0 24px hsl(var(--h) 100% 65%),0 4px 0 #2a1470}
+#card p{font-size:30px;margin:6px 0 24px;color:#e6dcff}
+.btns{display:flex;gap:16px}
+.btn{font:inherit;font-size:26px;font-weight:bold;padding:12px 30px;border-radius:40px;border:3px solid #fff8;background:#ffffff18;color:#fff;cursor:pointer;transition:.15s}
+.btn.go{background:linear-gradient(#ffd25e,#ff9a3c);color:#2a1470;border-color:#fff}
+.btn:hover{transform:scale(1.08);filter:brightness(1.15)}
+#flash{position:fixed;inset:0;background:#fff;z-index:75;opacity:0;pointer-events:none}
+#flash.on{animation:fl .7s}
+@keyframes fl{0%{opacity:.95}100%{opacity:0}}
+</style></head><body>
+<canvas id="bg"></canvas>
+<header>
+<h1>Parker's Quest Map<small id="sub">Crack open the next mystery!</small></h1>
+<div class="pill" id="pStars">⭐ <b>0</b>/30</div>
+<div class="pill" id="pLoot">💎 <b>0</b></div>
+<div class="pill" id="pSec">🗝️ <b>0</b>/10 secrets</div>
+<div class="pill btn" id="mute" role="button" tabindex="0" aria-label="Mute">🔊</div>
+</header>
+<div id="map"><div id="stage"><svg id="path" viewBox="0 0 1000 600" preserveAspectRatio="none"></svg><div id="rolf">🐱</div></div></div>
+<footer id="foot">Finish a quest to crack open the next sealed egg.</footer>
+<div id="tutor">Tutor mode: all quests open</div>
+<div id="toast"></div>
+<div id="flash"></div>
+<div id="reveal"><div id="hint">Something is stirring... tap the egg!</div>
+<div id="egg" role="button" tabindex="0" aria-label="Crack the egg">?<svg viewBox="0 0 200 250"><path d="M100 10 L85 60 L115 95 L80 140 L110 185 L90 240"/></svg></div>
+<div id="card"><div class="big" id="cIcon"></div><div class="tag">NEW QUEST UNLOCKED</div><h2 id="cName"></h2><p id="cTease"></p><div class="btns"><button class="btn go" id="cGo">Play now</button><button class="btn" id="cBack">Back to map</button></div></div></div>
+<canvas id="fx"></canvas>
+<script>
+(function(){
+"use strict";
+var GAMES=[
+{id:'g01-vault-heist',name:'Vault Heist',icon:'🏦',h:45,tease:'Crack the vault before Mr. Mudabbir does.'},
+{id:'g06-sentence-racer',name:'Sentence Racer',icon:'🏎️',h:190,tease:'Build sentences at full speed on the neon track.'},
+{id:'g02-mine-descent',name:'Mine Descent',icon:'⛏️',h:280,tease:'Dig deeper for glowing gems. Something stirs below.'},
+{id:'g07-robot-commander',name:'Robot Commander',icon:'🤖',h:160,tease:'Give your robot the right command, with a hidden "(You)".'},
+{id:'g03-fraction-catapult',name:'Fraction Catapult',icon:'🏰',h:15,tease:'Aim your shot to smash the castle wall.'},
+{id:'g08-spell-brawl',name:'Spell Brawl',icon:'🪄',h:310,tease:'Cast spells with perfect spelling in the arena.'},
+{id:'g04-pattern-portal',name:'Pattern Portal',icon:'🌀',h:210,tease:'Crack the rule and step through the portal.'},
+{id:'g09-capital-cosmos',name:'Capital Cosmos',icon:'🌌',h:250,tease:'Capital letters light up the stars.'},
+{id:'g05-survival-island',name:'Survival Island',icon:'🏝️',h:130,tease:'Solve multi-step puzzles to survive the island.'},
+{id:'g10-grammar-arena',name:'Grammar Arena',icon:'🏆',h:340,tease:'The final arena. Face the boss of grammar.'},
+{id:'g11-museum-scramble',name:'Museum Scramble',icon:'🏛️',h:265,tease:'Seven Lands and Code Crates. Stop the Scrambler in 3D.'}];
+var Q=new URLSearchParams(location.search);
+function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function lsDel(k){try{localStorage.removeItem(k)}catch(e){}}
+if(Q.get('reset')==='1'){
+ try{var ks=[];for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&(k.indexOf('pq10:')===0||k.indexOf('pq10hub')===0))ks.push(k)}ks.forEach(lsDel)}catch(e){}
+ try{history.replaceState(null,'',location.pathname)}catch(e){}
+}
+var ALL=Q.get('unlock')!=='seq'; // all quests open by default (11-21); ?unlock=seq restores the chain
+if(Q.get('unlock')==='all')document.getElementById('tutor').style.display='block';
+var N=GAMES.length;
+var POS=[];for(var i=0;i<N;i++){POS.push([60+i*(882/(N-1)), i%2===0?(i%4===0?470:430):(i%4===1?190:240)])}
+// winding: tweak y for variety
+POS[0][1]=480;POS[1][1]=300;POS[2][1]=470;POS[3][1]=190;POS[4][1]=400;POS[5][1]=140;POS[6][1]=350;POS[7][1]=170;POS[8][1]=410;POS[9][1]=220;if(POS[10])POS[10][1]=380;
+function readProg(id){var r=lsGet('pq10:'+id);if(!r)return null;try{var o=JSON.parse(r);return o&&o.done?o:null}catch(e){return null}}
+var exists={}; // id -> true/false/undefined
+var revealed={};try{revealed=JSON.parse(lsGet('pq10hub:revealed')||'{}')||{}}catch(e){revealed={}}
+function saveRev(){lsSet('pq10hub:revealed',JSON.stringify(revealed))}
+function state(){
+ var prog=GAMES.map(function(g){return readProg(g.id)});
+ var st=[];
+ for(var i=0;i<N;i++){
+  var unlocked=ALL||i===0||!!prog[i-1];
+  st.push(prog[i]?'done':(unlocked?'open':'locked'));
+ }
+ return {st:st,prog:prog};
+}
+// DOM build
+var stage=document.getElementById('stage'),svg=document.getElementById('path'),rolf=document.getElementById('rolf');
+var nodes=[];
+function build(){
+ var d='M'+POS[0][0]+' '+POS[0][1];
+ for(var i=1;i<N;i++){var a=POS[i-1],b=POS[i],mx=(a[0]+b[0])/2;d+=' C'+mx+' '+a[1]+' '+mx+' '+b[1]+' '+b[0]+' '+b[1]}
+ svg.innerHTML='<defs><filter id="gl"><feGaussianBlur stdDeviation="5"/></filter></defs>'+
+ '<path d="'+d+'" fill="none" stroke="#7b5cff" stroke-opacity=".35" stroke-width="12" stroke-linecap="round" filter="url(#gl)"/>'+
+ '<path id="base" d="'+d+'" fill="none" stroke="#a590ff" stroke-opacity=".55" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 14"/>'+
+ '<path id="gold" d="'+d+'" fill="none" stroke="#ffd25e" stroke-width="7" stroke-linecap="round" pathLength="1000" stroke-dasharray="0 1000" style="filter:drop-shadow(0 0 6px #ffb000);transition:stroke-dasharray 1.4s"/>';
+ GAMES.forEach(function(g,i){
+  var b=document.createElement('button');b.className='node locked';b.style.left=(POS[i][0]/10)+'%';b.style.top=(POS[i][1]/6)+'%';
+  b.style.setProperty('--h',g.h);b.style.setProperty('--d',(i*0.37)+'s');
+  b.innerHTML='<div class="orb"><span class="num">'+(i+1)+'</span><span class="ic"></span></div><div class="label"></div><div class="stars"></div>';
+  b.addEventListener('click',function(){clickNode(i)});
+  stage.appendChild(b);nodes.push(b);
+ });
+}
+function starsHtml(n){var s='';for(var i=0;i<3;i++)s+=i<n?'★':'<i>★</i>';return s}
+function render(){
+ var S=state(),tS=0,tL=0,tSec=0,cur=0;
+ S.st.forEach(function(s,i){
+  var b=nodes[i],g=GAMES[i],p=S.prog[i];
+  var forging=(s!=='locked'&&exists[g.id]===false);
+  var shown=(s==='done')||(s==='open'&&(i===0||ALL||revealed[g.id]));
+  b.className='node '+(shown?s:(s==='open'?'locked':s))+(forging?' forging':'');
+  b.setAttribute('aria-label',shown?g.name:'Sealed mystery quest '+(i+1));
+  b.querySelector('.ic').textContent=shown?g.icon:'';
+  var lab=b.querySelector('.label');
+  lab.innerHTML=shown?g.name+(forging?'<span class="forge">being forged...</span>':''):'???';
+  b.querySelector('.stars').innerHTML=s==='done'?starsHtml(p.stars|0):'';
+  if(p){tS+=Math.max(0,Math.min(3,p.stars|0));tL+=(+p.score||0);if(p.secret)tSec++}
+  if(s!=='done'&&cur===i-0&&false){}
+ });
+ cur=0;for(var i=0;i<N;i++){if(S.st[i]!=='locked')cur=i}
+ var first=S.st.indexOf('open');if(first>=0)cur=first;else cur=N-1;
+ rolf.style.left=(POS[cur][0]/10)+'%';rolf.style.top=(POS[cur][1]/6)+'%';
+ var doneN=S.st.filter(function(s){return s==='done'}).length;
+ document.getElementById('pStars').innerHTML='⭐ <b>'+tS+'</b>/'+(N*3);
+ document.getElementById('pLoot').innerHTML='💎 <b>'+tL.toLocaleString()+'</b> loot';
+ document.getElementById('pSec').innerHTML='🗝️ <b>'+tSec+'</b>/'+N+' secrets';
+ document.getElementById('sub').textContent=doneN>=N?'Every quest conquered, champion!':doneN+' of '+N+' quests conquered. Crack open the next mystery!';
+ var gl=document.getElementById('gold');
+ var frac=Math.min(1,(Math.max(0,cur)+0)/(N-1));if(doneN>=N)frac=1;
+ // approximate path length fraction by node index
+ gl.style.strokeDasharray=(frac*1000)+' 1000';
+ if(!ALL)GAMES.forEach(function(g,i){if(S.st[i]!=='locked'&&exists[g.id]===undefined){exists[g.id]=null;probe(g.id)}});
+ return S;
+}
+function probe(id){
+ try{fetch(id+'/index.html',{method:'HEAD',cache:'no-store'}).then(function(r){exists[id]=r.ok;render()}).catch(function(){exists[id]=false;render()})}catch(e){exists[id]=false}
+}
+function toast(t){var el=document.getElementById('toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(function(){el.classList.remove('on')},2400)}
+function clickNode(i){
+ var S=state(),g=GAMES[i];
+ if(S.st[i]==='locked'){nodes[i].classList.add('shake');setTimeout(function(){nodes[i].classList.remove('shake')},500);sfx('thud');toast('Sealed! Finish the quest before it to crack this egg.');return}
+ if(S.st[i]==='open'&&i>0&&!ALL&&!revealed[g.id]){queueReveal();return}
+ if(exists[g.id]===false){sfx('thud');toast(g.name+' is still being forged. Check back soon!');return}
+ sfx('blip');location.href=g.id+'/index.html';
+}
+// ---------- audio ----------
+var AC=null,muted=lsGet('pq10hub:mute')==='1',master=null,musicOn=false;
+function ac(){
+ try{if(!AC){var C=window.AudioContext||window.webkitAudioContext;if(!C)return null;AC=new C();master=AC.createGain();master.gain.value=muted?0:1;master.connect(AC.destination)}
+ if(AC.state==='suspended')AC.resume();return AC}catch(e){return null}
+}
+function tone(f,t0,dur,type,vol,dest){var a=AC;if(!a)return;var o=a.createOscillator(),g=a.createGain();o.type=type||'sine';o.frequency.value=f;
+ g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(vol||.15,t0+.02);g.gain.exponentialRampToValueAtTime(.0001,t0+dur);o.connect(g);g.connect(dest||master);o.start(t0);o.stop(t0+dur+.05)}
+function noise(t0,dur,vol){var a=AC;var n=a.sampleRate*dur,buf=a.createBuffer(1,n,a.sampleRate),d=buf.getChannelData(0);for(var i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);
+ var s=a.createBufferSource();s.buffer=buf;var g=a.createGain();g.gain.value=vol;s.connect(g);g.connect(master);s.start(t0)}
+function sfx(k){var a=ac();if(!a)return;var t=a.currentTime;
+ if(k==='blip'){tone(660,t,.12,'square',.08);tone(990,t+.08,.15,'square',.08)}
+ else if(k==='thud'){tone(110,t,.25,'sine',.25);tone(80,t+.05,.25,'sine',.2)}
+ else if(k==='crack'){noise(t,.25,.3);tone(200,t,.1,'sawtooth',.1)}
+ else if(k==='fanfare'){
+  var n=[523,659,784,1047,784,1047,1319];var tt=[0,.14,.28,.42,.62,.76,.9];
+  n.forEach(function(f,i){tone(f,t+tt[i],i===6?1.4:.3,'triangle',.2);tone(f/2,t+tt[i],i===6?1.4:.3,'square',.05)});
+  for(var j=0;j<12;j++)tone(1800+Math.random()*2500,t+.9+j*.08,.2,'sine',.05);
+ }
+}
+function music(){
+ if(musicOn)return;var a=ac();if(!a)return;musicOn=true;
+ var seq=[220,262,330,392,330,262,220,196],step=0;
+ setInterval(function(){if(!AC||AC.state!=='running')return;var t=AC.currentTime;tone(seq[step%8],t,1.1,'sine',.045);if(step%4===0)tone(seq[step%8]/2,t,2,'triangle',.05);step++},700);
+}
+function setMute(m){muted=m;lsSet('pq10hub:mute',m?'1':'0');if(master)master.gain.value=m?0:1;document.getElementById('mute').textContent=m?'🔇':'🔊'}
+document.getElementById('mute').addEventListener('click',function(){ac();music();setMute(!muted)});
+document.getElementById('mute').addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();this.click()}});
+setMute(muted);
+['pointerdown','keydown'].forEach(function(ev){window.addEventListener(ev,function(){ac();music()},{once:true,passive:true})});
+// ---------- background + particles ----------
+var bg=document.getElementById('bg'),bx=bg.getContext('2d'),fx=document.getElementById('fx'),fxc=fx.getContext('2d');
+var W=0,H=0,stars=[],shoot=[],flies=[],parts=[];
+function resize(){var dpr=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;[bg,fx].forEach(function(c){c.width=W*dpr;c.height=H*dpr;c.getContext('2d').setTransform(dpr,0,0,dpr,0,0)});
+ stars=[];for(var i=0;i<Math.floor(W*H/3500);i++)stars.push({x:Math.random()*W,y:Math.random()*H*.85,r:Math.random()*1.6+.3,p:Math.random()*6.28,s:Math.random()*2+.5});
+ flies=[];for(var j=0;j<26;j++)flies.push({x:Math.random()*W,y:H*.6+Math.random()*H*.4,p:Math.random()*6.28,h:Math.random()*80+40})}
+addEventListener('resize',resize);resize();
+function ridge(t,base,amp,col,sp,ph){bx.fillStyle=col;bx.beginPath();bx.moveTo(0,H);for(var x=0;x<=W;x+=12){var y=base+Math.sin(x*sp+ph)*amp+Math.sin(x*sp*2.3+ph*2)*amp*.5+Math.abs(Math.sin(x*sp*.7+ph))*amp*.6;bx.lineTo(x,y)}bx.lineTo(W,H);bx.fill()}
+var T0=performance.now();
+function frame(now){
+ var t=(now-T0)/1000;
+ var g=bx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0a0626');g.addColorStop(.55,'#2a1468');g.addColorStop(1,'#6a2a8a');bx.fillStyle=g;bx.fillRect(0,0,W,H);
+ [[.2,.3,'#5b3bd6',.35],[.75,.25,'#d63b9a',.25],[.55,.6,'#3b8ad6',.22]].forEach(function(n,i){var cx=W*n[0]+Math.sin(t*.1+i)*30,cy=H*n[1],r=Math.max(W,H)*.35;var rg=bx.createRadialGradient(cx,cy,0,cx,cy,r);rg.addColorStop(0,n[2]+Math.floor(n[3]*255).toString(16).padStart(2,'0'));rg.addColorStop(1,'#0000');bx.fillStyle=rg;bx.fillRect(0,0,W,H)});
+ // moon
+ var mg=bx.createRadialGradient(W*.88,H*.16,5,W*.88,H*.16,90);mg.addColorStop(0,'#fff8e0');mg.addColorStop(.35,'#ffe9a8');mg.addColorStop(.36,'#ffe9a844');mg.addColorStop(1,'#0000');bx.fillStyle=mg;bx.beginPath();bx.arc(W*.88,H*.16,90,0,6.3);bx.fill();
+ stars.forEach(function(s){var a=.4+.6*Math.abs(Math.sin(t*s.s+s.p));bx.fillStyle='rgba(255,255,255,'+a+')';bx.beginPath();bx.arc(s.x,s.y,s.r,0,6.3);bx.fill()});
+ if(Math.random()<.008)shoot.push({x:Math.random()*W,y:Math.random()*H*.4,l:0});
+ shoot=shoot.filter(function(s){s.l+=.025;var x=s.x+s.l*500,y=s.y+s.l*220;var gr=bx.createLinearGradient(x,y,x-90,y-40);gr.addColorStop(0,'#fff');gr.addColorStop(1,'#fff0');bx.strokeStyle=gr;bx.lineWidth=2.5;bx.beginPath();bx.moveTo(x,y);bx.lineTo(x-90,y-40);bx.stroke();return s.l<1});
+ ridge(t,H*.78,28,'#2a1160',.006,1);ridge(t,H*.86,22,'#1b0b45',.009,3);ridge(t,H*.94,14,'#0e0628',.013,5);
+ flies.forEach(function(f){var x=f.x+Math.sin(t*.4+f.p)*30,y=f.y+Math.cos(t*.5+f.p)*18;var a=.4+.6*Math.abs(Math.sin(t*1.5+f.p));bx.fillStyle='hsla('+f.h+',100%,70%,'+a+')';bx.shadowColor='hsl('+f.h+',100%,60%)';bx.shadowBlur=12;bx.beginPath();bx.arc(x,y,2.4,0,6.3);bx.fill();bx.shadowBlur=0});
+ // fx particles
+ fxc.clearRect(0,0,W,H);
+ parts=parts.filter(function(p){p.life-=.016;if(p.life<=0)return false;p.vy+=p.g;p.x+=p.vx;p.y+=p.vy;fxc.globalAlpha=Math.min(1,p.life*1.5);fxc.fillStyle='hsl('+p.h+',100%,'+p.l+'%)';fxc.shadowColor=fxc.fillStyle;fxc.shadowBlur=10;
+  if(p.star){fxc.font=(p.r*3)+'px serif';fxc.fillText('✦',p.x,p.y)}else{fxc.beginPath();fxc.arc(p.x,p.y,p.r,0,6.3);fxc.fill()}return true});
+ fxc.globalAlpha=1;fxc.shadowBlur=0;
+ requestAnimationFrame(frame);
+}
+function burst(x,y,h,n){for(var i=0;i<n;i++){var a=Math.random()*6.28,s=Math.random()*11+2;parts.push({x:x,y:y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-3,g:.18,r:Math.random()*5+2,h:h+Math.random()*60-20,l:60+Math.random()*25,life:1+Math.random()*1.2,star:Math.random()<.35})}}
+requestAnimationFrame(frame);
+// ---------- reveal ----------
+var rv=document.getElementById('reveal'),egg=document.getElementById('egg'),card=document.getElementById('card'),hint=document.getElementById('hint'),busy=false,cur=null;
+function pending(){var S=state();var out=[];GAMES.forEach(function(g,i){if(i>0&&!ALL&&S.st[i]!=='locked'&&!revealed[g.id])out.push(i)});return out}
+function queueReveal(){if(busy)return;var p=pending();if(!p.length)return;startReveal(p[0])}
+function startReveal(i){
+ busy=true;cur=i;var g=GAMES[i];
+ rv.style.setProperty('--h',g.h);card.style.setProperty('--h',g.h);egg.style.setProperty('--h',g.h);
+ egg.className='';egg.firstChild.textContent='?';egg.style.display='';card.className='';hint.style.display='';hint.textContent='Something is stirring... tap the egg!';
+ rv.classList.add('on');
+}
+function crackIt(){
+ if(!busy||egg.classList.contains('cracking')||egg.classList.contains('burst'))return;
+ var g=GAMES[cur];ac();music();sfx('crack');
+ egg.classList.add('cracking');hint.textContent='It is cracking...';
+ setTimeout(function(){sfx('crack')},350);setTimeout(function(){sfx('crack')},700);
+ setTimeout(function(){
+  var r=egg.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+  var fl=document.getElementById('flash');fl.classList.remove('on');void fl.offsetWidth;fl.classList.add('on');
+  egg.classList.remove('cracking');egg.classList.add('burst');sfx('fanfare');
+  burst(cx,cy,g.h,160);setTimeout(function(){burst(cx,cy,g.h+40,120)},300);setTimeout(function(){burst(innerWidth/2,innerHeight*.3,50,100)},700);
+  setTimeout(function(){
+   egg.style.display='none';hint.style.display='none';
+   document.getElementById('cIcon').textContent=g.icon;document.getElementById('cName').textContent=g.name;document.getElementById('cTease').textContent=g.tease;
+   card.className='on';revealed[g.id]=true;saveRev();
+  },550);
+ },1000);
+}
+egg.addEventListener('click',crackIt);
+egg.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();crackIt()}});
+function closeReveal(){rv.classList.remove('on');busy=false;render();setTimeout(queueReveal,300)}
+document.getElementById('cBack').addEventListener('click',function(){sfx('blip');closeReveal()});
+document.getElementById('cGo').addEventListener('click',function(){var g=GAMES[cur];sfx('blip');if(exists[g.id]===false){closeReveal();toast(g.name+' is still being forged. Check back soon!');return}location.href=g.id+'/index.html'});
+// ---------- init ----------
+build();
+var S0=render();
+// unlocked-but-unrevealed on load: wait briefly then offer the egg
+setTimeout(queueReveal,700);
+window.addEventListener('message',function(e){var d=e&&e.data;if(d&&d.pq10==='done'){render();queueReveal()}});
+window.addEventListener('storage',function(e){if(e.key&&e.key.indexOf('pq10:')===0){render();queueReveal()}});
+window.addEventListener('pageshow',function(e){if(e.persisted){render();queueReveal()}});
+window.__quest10hub={render:render,state:state};
+})();
+</script></body></html>
