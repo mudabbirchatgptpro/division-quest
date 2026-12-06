@@ -295,7 +295,7 @@ document.getElementById('cGo').addEventListener('click',function(){var g=GAMES[c
 // ---------- init ----------
 build();
 function mast(){var P=window.PQS,el=document.getElementById('mast');if(!P||!el)return;var s=P.summary();
- el.innerHTML='<div class="mt">⭐ MASTERY '+s.mastered+' / '+s.total+(s.mastered===s.total?' · ALL MASTERED':'')+'</div>'+s.list.map(function(x){var d='';for(var i=0;i<3;i++)d+=i<x.streak?'●':'○';return '<span class="ms'+(x.mastered?' done':'')+'">'+x.name+'<i>'+d+'</i></span>'}).join('')}
+ el.innerHTML='<div class="mt">⭐ MASTERY '+s.mastered+' / '+s.total+(s.mastered===s.total?' · ALL MASTERED':' · most important first')+'</div>'+s.list.map(function(x){var d='';for(var i=0;i<3;i++)d+=i<x.streak?'●':'○';return '<span class="ms'+(x.mastered?' done':'')+'">'+x.name+'<i>'+d+'</i></span>'}).join('')}
 mast();window.addEventListener('pageshow',mast);window.addEventListener('storage',mast);window.addEventListener('focus',mast);
 var S0=render();
 // unlocked-but-unrevealed on load: wait briefly then offer the egg
