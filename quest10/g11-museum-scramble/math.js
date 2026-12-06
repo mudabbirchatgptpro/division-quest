@@ -52,7 +52,7 @@ export function hint(it,v){
 
 const base=(id,cat,reg,x)=>Object.assign({id,m:'x1',cat,reg},x);
 const P10=(id,cat,num,zeros,show)=>{const r=pow10(num,zeros);return base(id,cat,'s1',{kind:'num',say:'Crack the code:',art:`${num} ÷ ${show||comma(10**zeros)}`,a:r.q,why:(show?`${show} = ${comma(10**zeros)}. `:'')+r.why,tip:'⌨️ Type the answer, press Enter'})};
-const LD=(id,cat,reg,dvd,dvs,x)=>{const r=longDiv(dvd,dvs);return base(id,cat,reg,Object.assign({kind:'num',say:'Crack the code:',art:`${comma(dvd)} ÷ ${dvs}`,a:r.q,why:r.why},x))};
+const LD=(id,cat,reg,dvd,dvs,x)=>{const r=longDiv(dvd,dvs);return base(id,cat,reg,Object.assign({kind:'num',say:'Crack the code:',art:`${comma(dvd)} ÷ ${dvs}`,a:r.q,why:r.why},Number(dvd)<dvs&&!(x&&x.art)?{tip:`📝 On paper: ${dvs} ) ${dvd}. The first number goes INSIDE the bracket.`}:null,x))};
 const PK=(id,cat,reg,say,art,o,why,x)=>base(id,cat,reg,Object.assign({kind:'pick',say,art,small:1,o,a:o[0],why},x));
 
 export const ITEMS_M=[

@@ -86,7 +86,8 @@ let MISSION='lands',ITEMS=ITEMS_L,STAGES=STAGES_L,KEYS=ORDER;
 const MATH=()=>MISSION==='math',kname=k=>MATH()?SKILLS[k]:R[k].n;
 const PORDER=['se','ew','gp','sw','ci','pl','nw'];
 function setMission(m){MISSION=m;ITEMS=m==='math'?ITEMS_M:ITEMS_L;STAGES=m==='math'?STAGES_M:STAGES_L;KEYS=m==='math'?SKEYS:ORDER;
- $('#bank').innerHTML=shuffle(KEYS).map(r=>`<div class="chip" id="chip-${r}">${kname(r)}<i></i></div>`).join('')}
+ $('#bank').innerHTML=shuffle(KEYS).map(r=>`<div class="chip" id="chip-${r}">${kname(r)}<i></i></div>`).join('');
+ if(m!=='math')for(const r of KEYS)$('#chip-'+r).onclick=()=>chipClick(r)}
 const QUIP_BAD=['"I\'ll take those points."','"Too slow!"','"Even Rolf the cat knew that one."','"My lead is growing."'];
 const QUIP_GOOD=['"Okay... that was actually good."','"Lucky. Probably."','"Stop reading the clues so well!"','"Hmm. I need to speed up."'];
 
@@ -218,7 +219,7 @@ function showQ(it){
  S.mode='ask';W.showArtifact(it.m||null);
  let h=head(it)+`<div class="say">${it.say}</div><div class="art${it.small?' small':''}">${it.art}</div>`;
  if(S.bet)h+=`<div class="hint">🎲 ${S.bet} gems on the line</div>`;
- if(it.kind==='map'){h+='<div class="hint">👆 Click the land on the map</div>';W.setLive(true)}
+ if(it.kind==='map'){h+=`<div class="hint">👆 Click the land on the map${it.cat==='map'?'':', or its name under the map'}</div>`;W.setLive(true)}
  else W.setLive(false);
  if(it.kind==='pick')h+=shuffle(it.o).map(x=>`<button class="opt" data-v="${x.replace(/"/g,'&quot;')}">${x}</button>`).join('');
  if(it.kind==='type')h+='<input id="ti" autocomplete="off" spellcheck="false" placeholder="Type the land, press Enter"><div class="hint">The 7 names are under the map. Spelling counts (a little).</div>';
@@ -232,6 +233,7 @@ function mapClick(r){
  if(S.mode==='ask'&&it.kind==='map')return answer(r);
  if(S.mode==='fix'&&it.kind==='map'&&r===it.a)return fixDone();
 }
+function chipClick(r){const it=S.cur;if(!it||it.kind!=='map')return;if(S.mode==='ask'&&it.cat==='map')return;mapClick(r)}
 function pickClick(b){
  const it=S.cur,v=b.dataset.v;
  if(S.mode==='ask')return answer(v,b);

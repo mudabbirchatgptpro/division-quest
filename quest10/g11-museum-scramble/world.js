@@ -196,11 +196,16 @@ function power(r,on){const R=regs[r];R.off=!on;
 
  /* ---------- pointer ---------- */
  const ray=new T.Raycaster(),ndc=new T.Vector2();let live=false,down=null,hoverR=null;
- function pick(e){const b=canvas.getBoundingClientRect();ndc.set((e.clientX-b.left)/b.width*2-1,-((e.clientY-b.top)/b.height)*2+1);ray.setFromCamera(ndc,camera);
-  if(keyOn){const k=ray.intersectObject(key.userData.hit,false);const g=ray.intersectObjects(pickables,false);if(k.length&&(!g.length||k[0].distance<g[0].distance+.3))return{key:true}}
-  const hit=ray.intersectObjects(pickables,false);return hit.length?{r:hit[0].object.userData.r}:null}
+ const shown=o=>{for(;o;o=o.parent)if(!o.visible)return false;return true};
+ function hitLand(){let best=null;for(const r of ORDER)for(const h of ray.intersectObject(regs[r].grp,true)){const o=h.object;if(!o.isMesh||o===key.userData.hit||!shown(o))continue;if(!best||h.distance<best.d)best={d:h.distance,r};break}return best}
+ function aim(e,dx,dy){const b=canvas.getBoundingClientRect();ndc.set((e.clientX+dx-b.left)/b.width*2-1,-((e.clientY+dy-b.top)/b.height)*2+1);ray.setFromCamera(ndc,camera)}
+ function pick(e,near){aim(e,0,0);
+  let g=hitLand();
+  if(keyOn){const k=ray.intersectObject(key.userData.hit,false);if(k.length&&(!g||k[0].distance<g.d+.3))return{key:true}}
+  if(!g&&near)for(let i=0;i<8&&!g;i++){aim(e,Math.cos(i*Math.PI/4)*near,Math.sin(i*Math.PI/4)*near);g=hitLand()}
+  return g?{r:g.r}:null}
  canvas.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]});
- canvas.addEventListener('pointerup',e=>{if(!down)return;const moved=Math.hypot(e.clientX-down[0],e.clientY-down[1]);down=null;if(moved>6)return;const p=pick(e);if(!p)return;if(p.key)return cb.onKey&&cb.onKey();cb.onRegion&&cb.onRegion(p.r)});
+ canvas.addEventListener('pointerup',e=>{if(!down)return;const moved=Math.hypot(e.clientX-down[0],e.clientY-down[1]);down=null;if(moved>16)return;const p=pick(e,16);if(!p)return;if(p.key)return cb.onKey&&cb.onKey();cb.onRegion&&cb.onRegion(p.r)});
  canvas.addEventListener('pointermove',e=>{if(down)return;const p=pick(e);const r=p&&p.r||null;if(r!==hoverR){if(hoverR)regs[hoverR].hover=false;hoverR=r;if(r)regs[r].hover=true}canvas.style.cursor=p&&(p.key||(r&&(live||regs[r].mode==='pulse')))?'pointer':'grab'});
  canvas.addEventListener('pointerleave',()=>{if(hoverR)regs[hoverR].hover=false;hoverR=null});
 
