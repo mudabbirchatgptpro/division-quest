@@ -258,7 +258,7 @@ function typedNum(txt){
 }
 function answer(v,el){
  const it=S.cur,ok=it.kind==='num'?v!=='??'&&numEq(v,it.a):v===it.a,first=S.tries===0;S.tries++;
- if(first){if(!it._retry){S.first.t++;if(ok)S.first.r++}if(it.reg&&!it._retry){S.stats[it.reg].t++;if(ok)S.stats[it.reg].r++}
+ if(first){if(!it._retry){S.first.t++;if(ok)S.first.r++}if(it.reg&&!it._retry){S.stats[it.reg].t++;if(ok)S.stats[it.reg].r++;if(window.PQS)window.PQS.record(it.reg,ok)}
   if(!ok&&!S.missed.includes(it))S.missed.push(it)}
  if(ok)return right(it,v,el);
  if(first&&S.up.eagle&&!S.used.eagle){S.used.eagle=true;sfx.bad();toast('🦅 EAGLE EYE<br><span style="font-size:19px">Free second try. '+(MATH()?'Check the decimal point.':'Read the material word.')+'</span>','#22d3ee');

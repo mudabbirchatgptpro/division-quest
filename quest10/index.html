@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><script src="../lib/pq-sync.js"></script><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><script src="../lib/pq-sync.js"></script><script src="../lib/pq-stream.js"></script><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Parker's Quest Map</title>
 <style>
 :root{--ink:#f4efff;--gold:#ffd25e;--bg:#0a0620}
@@ -41,6 +41,11 @@ svg#path{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .node.forging .orb{filter:grayscale(.5)}
 #rolf{position:absolute;z-index:4;font-size:42px;margin:-120px 0 0 -22px;transition:left 1.2s cubic-bezier(.5,0,.2,1),top 1.2s cubic-bezier(.5,0,.2,1);pointer-events:none;filter:drop-shadow(0 0 10px #fff9);animation:hop 1.1s ease-in-out infinite}
 @keyframes hop{50%{transform:translateY(-10px)}}
+#mast{position:fixed;left:0;right:0;bottom:44px;z-index:10;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:0 16px;pointer-events:none}
+#mast .mt{flex-basis:100%;text-align:center;font-size:19px;font-weight:bold;color:#ffd25e;text-shadow:0 1px 6px #000}
+#mast .ms{font-size:15px;font-weight:bold;padding:4px 10px;border-radius:12px;background:#0b0822cc;border:1px solid #ffffff40;white-space:nowrap}
+#mast .ms i{font-style:normal;letter-spacing:2px;color:#5dff9a;margin-left:6px}
+#mast .ms.done{border-color:#ffd25e;color:#ffd25e}
 footer{position:fixed;bottom:14px;left:0;right:0;z-index:10;text-align:center;font-size:20px;color:#cdbfff;pointer-events:none}
 #tutor{display:none;position:fixed;bottom:14px;right:18px;z-index:11;background:#ff5e9a;color:#fff;font-weight:bold;padding:6px 14px;border-radius:20px;font-size:18px}
 #toast{position:fixed;left:50%;top:110px;transform:translate(-50%,-30px);opacity:0;z-index:60;background:#1b1050ee;border:2px solid #ffffff55;padding:14px 26px;border-radius:16px;font-size:22px;transition:.3s;pointer-events:none}
@@ -85,7 +90,8 @@ footer{position:fixed;bottom:14px;left:0;right:0;z-index:10;text-align:center;fo
 <div class="pill btn" id="mute" role="button" tabindex="0" aria-label="Mute">🔊</div>
 </header>
 <div id="map"><div id="stage"><svg id="path" viewBox="0 0 1000 600" preserveAspectRatio="none"></svg><div id="rolf">🐱</div></div></div>
-<footer id="foot">Finish a quest to crack open the next sealed egg.</footer>
+<div id="mast"></div>
+<footer id="foot">Play any game. The same questions follow you everywhere. Master a skill and its questions slow down.</footer>
 <div id="tutor">Tutor mode: all quests open</div>
 <div id="toast"></div>
 <div id="flash"></div>
@@ -288,6 +294,9 @@ document.getElementById('cBack').addEventListener('click',function(){sfx('blip')
 document.getElementById('cGo').addEventListener('click',function(){var g=GAMES[cur];sfx('blip');if(exists[g.id]===false){closeReveal();toast(g.name+' is still being forged. Check back soon!');return}location.href=g.id+'/index.html'});
 // ---------- init ----------
 build();
+function mast(){var P=window.PQS,el=document.getElementById('mast');if(!P||!el)return;var s=P.summary();
+ el.innerHTML='<div class="mt">⭐ MASTERY '+s.mastered+' / '+s.total+(s.mastered===s.total?' · ALL MASTERED':'')+'</div>'+s.list.map(function(x){var d='';for(var i=0;i<3;i++)d+=i<x.streak?'●':'○';return '<span class="ms'+(x.mastered?' done':'')+'">'+x.name+'<i>'+d+'</i></span>'}).join('')}
+mast();window.addEventListener('pageshow',mast);window.addEventListener('storage',mast);window.addEventListener('focus',mast);
 var S0=render();
 // unlocked-but-unrevealed on load: wait briefly then offer the egg
 setTimeout(queueReveal,700);
