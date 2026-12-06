@@ -132,6 +132,16 @@ const B={
   cradle(g,-.45);cradle(g,.45);
   g.add(rod(V(-.5,.56,.02),V(.35,.78,.1),.016,mat(0x8a6a44)));const bl=m(sph(.09,6,5),mat(0x8a6a44),-.58,.54,.01);bl.scale.set(1.5,.3,.8);g.add(bl);
   for(let i=0;i<4;i++)g.add(m(cone(.05,.16,5),mat(0x6e5a3a),-.3+i*.2,.08,.32))}
+ ,
+ // ---------- math mission: locked code crate ----------
+ x1(g){const st=mat(0x2b2f6e,{flatShading:false,metalness:.5,roughness:.35}),band=mat(0xffd25e,{flatShading:false,metalness:.7,roughness:.3}),lit=new T.MeshBasicMaterial({color:0x22d3ee});
+  g.add(m(box(1.2,.9,.9),st,0,.45,0));
+  for(const x of[-.42,.42])g.add(m(box(.1,.94,.94),band,x,.45,0));
+  g.add(m(box(1.24,.1,.94),band,0,.88,0));
+  g.add(m(cyl(.2,.2,.06,20),band,0,.42,.47,Math.PI/2,0,0));g.add(m(cyl(.11,.11,.08,16),lit,0,.42,.49,Math.PI/2,0,0));
+  const t=tex((c,w,h)=>{c.fillStyle='#0b0822';c.fillRect(0,0,w,h);c.fillStyle='#22d3ee';c.font='bold 190px Trebuchet MS';c.textAlign='center';c.textBaseline='middle';c.fillText('÷',w/2,h/2+10)});
+  const face=new T.MeshBasicMaterial({map:t});
+  g.add(m(new T.PlaneGeometry(.56,.56),face,0,.935,0,-Math.PI/2,0,0));g.add(m(new T.PlaneGeometry(.5,.5),face,0,.45,-.455,0,Math.PI,0))}
 };
 
 // Build one artifact, normalized so its base sits on y=0 and its largest side is ~1.5 units.
@@ -142,4 +152,4 @@ export function buildArtifact(id){
  inner.position.set(-c.x*k,-bb.min.y*k,-c.z*k);inner.scale.setScalar(k);
  const g=new T.Group();g.add(inner);g.userData.id=id;return g;
 }
-export const ARTIFACT_IDS=Object.keys(B);
+export const ARTIFACT_IDS=Object.keys(B).filter(k=>k!=='x1');

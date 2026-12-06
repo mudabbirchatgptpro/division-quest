@@ -1,5 +1,6 @@
 
 import {createWorld} from './world.js';
+import {ITEMS_M,STAGES_M,SKILLS,SKEYS,N_STAGE_ITEMS,parseNum,numEq,hint} from './math.js';
 const GAME_ID='g11-museum-scramble';
 const $=s=>document.querySelector(s);
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
@@ -25,7 +26,7 @@ const R={
      pts:'585,330 700,335 838,325 800,372 790,412 832,500 815,542 778,482 760,424 700,428 640,442 560,452 600,400',ico:[['🌴',775,460],['🐊',650,410]]}
 };
 const A=(id,cat,art,a,why,pre)=>({id,m:id,cat,kind:'map',say:'Where is this from?',art,a,reg:a,why,pre});
-const ITEMS=[
+const ITEMS_L=[
  ...ORDER.map(r=>({id:'m-'+r,cat:'map',kind:'map',say:'Click this land on the map:',art:R[r].n,a:r,reg:r,why:R[r].land})),
  A('h1','home','wood house with cedar totem poles','nw','CEDAR trees grow huge on the rainy Northwest Coast. Cedar = Northwest Coast.',{q:'Giant cedar trees need lots of...',o:['RAIN','DESERT SUN'],line:'Cedar forests grow where it rains a lot.'}),
  A('h2','home','underground winter house','pl','Plateau winters are freezing. A house dug into the earth stays warm.'),
@@ -64,7 +65,7 @@ const ITEMS=[
  {id:'b14',cat:'boss',kind:'pick',say:'Explain it:',art:'Why was the chickee built up on a platform?',small:1,o:['To keep the floor above wet, swampy ground','To see buffalo from far away','To keep snow out','Because palm trees are short'],a:'To keep the floor above wet, swampy ground',reg:'se',why:'The Southeast is swampy, so the floor sits above the wet ground.'},
  {id:'bz',cat:'final',kind:'pick',say:'FINAL BLOW. The big idea of the whole lesson:',art:'Why were homes, clothes and tools so different from land to land?',small:1,o:['People used the natural resources of their own environment','Each group copied its neighbors','Everyone traded for the same materials','The weather was the same everywhere'],a:'People used the natural resources of their own environment',reg:null,why:'Different land, different resources, so different homes, clothes and tools.'}
 ];
-const STAGES=[
+const STAGES_L=[
  {cat:'map',name:'THE MAP'},
  {cat:'home',name:'HOMES',rule:'RULE 1: People built with what their land gave them. Find the MATERIAL word, then ask: where does that grow or live?',
   ex:['buffalo-skin teepee','Material word: <b>BUFFALO</b> skin','Buffalo herds lived on <b>flat grassland</b>','So it is from the <b>Great Plains</b>'],exR:'gp',exM:'h5'},
@@ -81,6 +82,11 @@ const UPS={
  jam:{e:'📡',n:'Rival Jammer',d:'Mr. Mudabbir scores nothing for the next 6 questions.'},
  breaker:{e:'⚡',n:'Boss Breaker',d:'+20 gems for every hit on the boss.'}
 };
+let MISSION='lands',ITEMS=ITEMS_L,STAGES=STAGES_L,KEYS=ORDER;
+const MATH=()=>MISSION==='math',kname=k=>MATH()?SKILLS[k]:R[k].n;
+const PORDER=['se','ew','gp','sw','ci','pl','nw'];
+function setMission(m){MISSION=m;ITEMS=m==='math'?ITEMS_M:ITEMS_L;STAGES=m==='math'?STAGES_M:STAGES_L;KEYS=m==='math'?SKEYS:ORDER;
+ $('#bank').innerHTML=shuffle(KEYS).map(r=>`<div class="chip" id="chip-${r}">${kname(r)}<i></i></div>`).join('')}
 const QUIP_BAD=['"I\'ll take those points."','"Too slow!"','"Even Rolf the cat knew that one."','"My lead is growing."'];
 const QUIP_GOOD=['"Okay... that was actually good."','"Lucky. Probably."','"Stop reading the clues so well!"','"Hmm. I need to speed up."'];
 
@@ -112,10 +118,10 @@ function quip(txt){const q=$('#quip');q.textContent='Mr. Mudabbir: '+txt;q.class
 let S,replay=false;
 function reset(){
  S={gems:0,rival:0,streak:0,best:0,stage:0,queue:[],cur:null,mode:'idle',stats:{},missed:[],up:{},used:{},jam:0,secret:false,
-    inBoss:false,bossHP:0,bossMax:8,qIn:0,tries:0,junk:0,bet:0,total:0,cleared:0,t0:Date.now(),first:{r:0,t:0}};
- ORDER.forEach(r=>S.stats[r]={r:0,t:0});
- ITEMS.forEach(i=>{delete i._retry;delete i._pre});
- W.reset();$('#boss').classList.remove('on');hud();
+    inBoss:false,bossHP:0,bossMax:MATH()?7:8,pw:0,lit:0,qIn:0,tries:0,junk:0,bet:0,total:0,cleared:0,t0:Date.now(),first:{r:0,t:0}};
+ KEYS.forEach(r=>S.stats[r]={r:0,t:0});
+ ITEMS.forEach(i=>{delete i._retry;delete i._pre;delete i._half});
+ W.reset();if(MATH())ORDER.forEach(r=>W.power(r,false));$('#boss').classList.remove('on');hud();
 }
 function hud(){
  $('#gems').textContent=S.gems;$('#streak').textContent=S.streak;
@@ -124,7 +130,7 @@ function hud(){
  $('#bYou i').style.width=(S.gems/mx*100)+'%';$('#bRiv i').style.width=(S.rival/mx*100)+'%';
  $('#bYou span').textContent='YOU '+S.gems;$('#bRiv span').textContent='MR. MUDABBIR '+S.rival+(S.jam>0?' 📡':'');
  document.querySelectorAll('#dots i').forEach((d,i)=>{const cur=S.inBoss?4:S.stage;d.className=i<cur?'done':i===cur?'on':''});
- for(const r of ORDER){const s=S.stats[r],c=$('#chip-'+r);c.querySelector('i').style.width=(s.t?s.r/s.t*100:0)+'%';c.classList.toggle('star',s.t>=3&&s.r/s.t>=.8)}
+ for(const r of KEYS){const s=S.stats[r],c=$('#chip-'+r);c.querySelector('i').style.width=(s.t?s.r/s.t*100:0)+'%';c.classList.toggle('star',s.t>=(MATH()?2:3)&&s.r/s.t>=.8)}
  if(S.inBoss){$('#bossHP i').style.width=(S.bossHP/S.bossMax*100)+'%';$('#bossTxt').textContent=S.bossHP+'/'+S.bossMax}
 }
 const card=h=>{$('#card').innerHTML=h};
@@ -134,25 +140,27 @@ function ovOff(){$('#ov').classList.remove('on')}
 
 /* ---------- flow ---------- */
 function title(){
- ov(`<h2>🏛️ MUSEUM SCRAMBLE</h2><p style="font-size:30px;color:#ffd25e"><b>Seven Lands</b></p>
- <p>A rogue robot called <b>THE SCRAMBLER</b> mixed up every artifact in the museum.</p>
- <p>Send each one back to its land. <b>Mr. Mudabbir</b> says he can score more than you.</p>
- <p>Earn gems, pick your own upgrades, beat the boss. There is one <b>hidden secret</b>. 🐈 Rolf is on guard.</p>
- <button class="big" id="go">START ▶</button>`);
- $('#go').onclick=()=>{sfx.win();ovOff();reset();startStage(0)};
+ ov(`<h2>🏛️ MUSEUM SCRAMBLE</h2>
+ <p>A rogue robot called <b>THE SCRAMBLER</b> is loose in the museum. <b>Mr. Mudabbir</b> says he can score more than you.</p>
+ <p>Earn gems, pick your own upgrades, beat the boss. Each mission hides one <b>secret</b>. 🐈 Rolf is on guard.</p>
+ <p style="color:#ffd25e"><b>Pick your mission:</b></p>
+ <div class="ups"><button class="up" id="go" style="width:360px"><span class="e">🗺️</span><b>MISSION 1 · SEVEN LANDS</b><span>Social studies. Send every scrambled artifact back to its land.</span></button>
+ <button class="up" id="goM" style="width:360px"><span class="e">🔐</span><b>MISSION 2 · CODE CRATES</b><span>Math 6-1 to 6-4. Crack decimal division codes to switch the lands back on.</span></button></div>`);
+ const go=m=>{sfx.win();ovOff();setMission(m);reset();startStage(0)};
+ $('#go').onclick=()=>go('lands');$('#goM').onclick=()=>go('math');
 }
 function startStage(i){
  S.stage=i;S.used={};S.qIn=0;clearMarks();hud();
- if(i===0)return teach(0);
+ if(i===0&&!MATH())return teach(0);
  W.keyOn(true);W.flyHome();
  const st=STAGES[i];
- card(`<div class="tag">STAGE ${i+1} · ${st.name}</div><div class="rule">${st.rule}</div>
+ card(`<div class="tag">STAGE ${i+1} · ${st.name}</div>${st.intro?`<div class="say">${st.intro}</div>`:''}<div class="rule">${st.rule}</div>
  <div class="say">Watch one:</div><div class="art small">${st.ex[0]}</div>
  <div class="step">${st.ex[1]}</div><div class="step">${st.ex[2]}</div><div class="step">${st.ex[3]}</div><div id="goSlot"></div>`);
  W.showArtifact(st.exM);
  const steps=[...document.querySelectorAll('.step')];
  (async()=>{for(let k=0;k<steps.length;k++){await wait(replay?350:1100);steps[k].classList.add('on');sfx.tick()}
-  ORDER.forEach(r=>mark(r,r!==st.exR?'dim':'show'));lab(st.exR);W.flyTo(st.exR);
+  if(st.exR){ORDER.forEach(r=>mark(r,r!==st.exR?'dim':'show'));lab(st.exR);W.flyTo(st.exR)}
   await wait(replay?200:700);
   $('#goSlot').innerHTML='<button class="big" id="go2">MY TURN ▶</button>';$('#go2').onclick=()=>{clearMarks();W.showArtifact(null);W.flyHome();beginQueue()};})();
 }
@@ -181,12 +189,12 @@ function nextQ(){
  clearMarks();
  if(S.inBoss&&S.bossHP<=0)return bossWin();
  if(!S.queue.length)return stageEnd();
- const it=S.cur=S.queue.shift();S.tries=0;S.junk=0;S.bet=0;S.qIn++;
+ const it=S.cur=S.queue.shift();S.tries=0;S.junk=0;S.bet=0;S.qIn++;delete it._half;
  if(it.pre&&!it._pre){it._pre=true;return showPre(it)}
  proceed(it);
 }
 function proceed(it){
- if(!it._retry&&S.gems>=20&&S.stage>0&&(S.qIn===3||(S.inBoss&&S.qIn===5)))return showBet(it);
+ if(!it._retry&&S.gems>=20&&(S.stage>0||MATH())&&(S.qIn===3||(S.inBoss&&S.qIn===5)))return showBet(it);
  showQ(it);
 }
 function head(it){return S.inBoss?`<div class="tag">BOSS FIGHT · hit ${S.bossMax-S.bossHP+1} of ${S.bossMax}</div>`:`<div class="tag">${STAGES[S.stage].name} · ${Math.min(S.cleared+1,S.total)} of ${S.total}${it._retry?' · SECOND CHANCE':''}</div>`}
@@ -214,9 +222,10 @@ function showQ(it){
  else W.setLive(false);
  if(it.kind==='pick')h+=shuffle(it.o).map(x=>`<button class="opt" data-v="${x.replace(/"/g,'&quot;')}">${x}</button>`).join('');
  if(it.kind==='type')h+='<input id="ti" autocomplete="off" spellcheck="false" placeholder="Type the land, press Enter"><div class="hint">The 7 names are under the map. Spelling counts (a little).</div>';
+ if(it.kind==='num')h+=`<input id="ti" autocomplete="off" spellcheck="false" inputmode="decimal" placeholder="Type the answer, press Enter"><div class="hint">${it.tip||'📝 Work it out on paper first.'}</div>`;
  h+='<div id="fb"></div>';card(h);
  if(it.kind==='pick')document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>pickClick(b));
- if(it.kind==='type'){const ti=$('#ti');ti.focus();ti.onkeydown=e=>{if(e.key==='Enter')typed(ti.value)}}
+ if(it.kind==='type'||it.kind==='num'){const ti=$('#ti');ti.focus();ti.onkeydown=e=>{if(e.key==='Enter')(it.kind==='num'?typedNum:typed)(ti.value)}}
 }
 function mapClick(r){
  const it=S.cur;if(!it)return;
@@ -240,28 +249,41 @@ function typed(txt){
  if(!r){S.junk++;if(S.junk>=3)return answer('??');sfx.bad();return fb('That is not one of the 7 lands. Check the names under the map, and your spelling.','info')}
  answer(r);
 }
+function typedNum(txt){
+ const it=S.cur,v=parseNum(txt);
+ if(S.mode==='fix'){if(v!==null&&numEq(v,it.a))fixDone();return}
+ if(S.mode!=='ask')return;
+ if(v===null){S.junk++;if(S.junk>=3)return answer('??');sfx.bad();return fb('Type a number, like 0.45','info')}
+ answer(v);
+}
 function answer(v,el){
- const it=S.cur,ok=v===it.a,first=S.tries===0;S.tries++;
+ const it=S.cur,ok=it.kind==='num'?v!=='??'&&numEq(v,it.a):v===it.a,first=S.tries===0;S.tries++;
  if(first){if(!it._retry){S.first.t++;if(ok)S.first.r++}if(it.reg&&!it._retry){S.stats[it.reg].t++;if(ok)S.stats[it.reg].r++}
   if(!ok&&!S.missed.includes(it))S.missed.push(it)}
  if(ok)return right(it,v,el);
- if(first&&S.up.eagle&&!S.used.eagle){S.used.eagle=true;sfx.bad();toast('🦅 EAGLE EYE<br><span style="font-size:19px">Free second try. Read the material word.</span>','#22d3ee');
+ if(first&&S.up.eagle&&!S.used.eagle){S.used.eagle=true;sfx.bad();toast('🦅 EAGLE EYE<br><span style="font-size:19px">Free second try. '+(MATH()?'Check the decimal point.':'Read the material word.')+'</span>','#22d3ee');
   if(it.kind==='map'&&R[v])mark(v,'miss');if(el){el.classList.add('wrongp');el.disabled=true}
-  if(it.kind==='type'){$('#ti').value='';$('#ti').focus()}return}
+  if($('#ti')){$('#ti').value='';$('#ti').focus()}return}
+ if(it.kind==='num'&&first&&v!=='??'){it._half=true;sfx.bad();W.shakeArtifact();
+  if(S.up.shield&&!S.used.shield){S.used.shield=true;toast('🛡️ COMBO SHIELD<br><span style="font-size:19px">Combo saved</span>','#22d3ee')}else S.streak=0;
+  const lost=S.bet;if(S.bet){S.gems=Math.max(0,S.gems-S.bet);S.bet=0}
+  fb(`<b>✗ ${v} is not it.</b>${lost?' Bet lost.':''} ${hint(it,v)}<div class="fixhint">One more try.</div>`,'info');
+  const ti=$('#ti');ti.value='';ti.focus();hud();return}
  wrong(it,v,el);
 }
 function right(it,v,el){
  S.mode='wait';W.setLive(false);
  S.streak++;S.best=Math.max(S.best,S.streak);
  let gain=10+(S.streak>=10?10:S.streak>=6?6:S.streak>=3?3:0)+(S.up.aura?5:0);
- if(it._retry)gain=Math.ceil(gain/2);
+ if(it._retry||it._half)gain=Math.ceil(gain/2);
  if(S.inBoss&&S.up.breaker)gain+=20;
  gain+=S.bet;S.gems+=gain;S.cleared++;
  if(S.jam>0)S.jam--;else S.rival+=rnd(12,20);
  sfx.ok();
- if(it.kind!=='pick'){mark(it.a,'hit');lab(it.a);W.burst(it.a,S.up.aura?0xc084fc:0x4ade80,22)}
+ if(R[it.a]){mark(it.a,'hit');lab(it.a);W.burst(it.a,S.up.aura?0xc084fc:0x4ade80,22)}
  else if(el){el.classList.add('right');burst(...centerOf(el),'#4ade80',16)}
- if(it.m)W.deliver(it.m,it.a);
+ if(it.m){if(MATH()){W.burst('plinth',S.up.aura?0xc084fc:0x22d3ee,26);W.showArtifact(null)}else W.deliver(it.m,it.a)}
+ if(MATH()&&!S.inBoss){S.pw++;const n=Math.floor(S.pw*7/N_STAGE_ITEMS);while(S.lit<n){const r=PORDER[S.lit++];W.power(r,true);lab(r)}}
  fb(`<b>✓ +${gain} 💎</b>${S.bet?' (bet won!)':''} ${it.why}`,'ok');
  let delay=1500;
  if(S.inBoss){S.bossHP--;sfx.hit();shake();$('#boss').classList.add('hurt');setTimeout(()=>$('#boss').classList.remove('hurt'),400);burst(...centerOf($('#bossFace')),'#ff6b81',22);W.bossHit()}
@@ -280,12 +302,12 @@ function wrong(it,v,el){
  if(S.bet){S.gems=Math.max(0,S.gems-S.bet)}
  if(S.jam>0)S.jam--;else S.rival+=rnd(12,20)+8;
  if(Math.random()<.6)quip(QUIP_BAD[rnd(0,QUIP_BAD.length-1)]);
- const picked=v==='??'?'no land':it.kind==='pick'?'"'+v+'"':R[v].n;
- const how=it.kind==='map'?'👆 Click the glowing land to lock it in':it.kind==='pick'?'👆 Tap the right answer to lock it in':'⌨️ Type <b>'+R[it.a].n+'</b> to lock it in';
- fb(`<b>✗ You picked ${picked}.</b>${S.bet?' Bet lost.':''} ${it.why}<div class="fixhint">${how}</div>`,'bad');
- if(it.kind!=='pick'){if(R[v]){mark(v,'miss');lab(v)}mark(it.a,'pulse');lab(it.a)}
+ const picked=v==='??'?(MATH()?'no number':'no land'):it.kind==='pick'?'"'+v+'"':it.kind==='num'?v:R[v].n;
+ const how=it.kind==='map'?'👆 Click the glowing land to lock it in':it.kind==='pick'?'👆 Tap the right answer to lock it in':'⌨️ Type <b>'+(it.kind==='num'?it.a:R[it.a].n)+'</b> to lock it in';
+ fb(`<b>✗ You ${it.kind==='num'?'typed':'picked'} ${picked}.</b>${S.bet?' Bet lost.':''}${it.kind==='num'?'<br>':' '}${it.why}<div class="fixhint">${how}</div>`,'bad');
+ if(R[it.a]){if(R[v]){mark(v,'miss');lab(v)}mark(it.a,'pulse');lab(it.a)}
  if(it.kind==='pick')document.querySelectorAll('.opt').forEach(b=>{if(b.dataset.v===it.a)b.classList.add('right');else{b.disabled=true;if(b===el)b.classList.add('wrongp')}});
- if(it.kind==='type'){const ti=$('#ti');ti.value='';ti.focus()}
+ if($('#ti')){const ti=$('#ti');ti.value='';ti.focus()}
  if(S.inBoss){$('#bossTxt').textContent='RE-SCRAMBLE! '+S.bossHP+'/'+S.bossMax}
  S.bet=0;hud();
 }
@@ -299,7 +321,7 @@ function stageEnd(){
  if(S.inBoss)return bossWin();
  sfx.win();burst(innerWidth/2,innerHeight/2,'#ffd25e',40);W.showArtifact(null);
  const pool=shuffle(Object.keys(UPS).filter(k=>!S.up[k]&&!(k==='breaker'&&S.stage<2))).slice(0,3);
- ov(`<h2>STAGE CLEAR</h2><p>${STAGES[S.stage].name} sorted. You: <b>${S.gems}</b> 💎 · Mr. Mudabbir: <b>${S.rival}</b></p>
+ ov(`<h2>STAGE CLEAR</h2><p>${STAGES[S.stage].name} ${MATH()?'cracked':'sorted'}. You: <b>${S.gems}</b> 💎 · Mr. Mudabbir: <b>${S.rival}</b></p>
  <p style="color:#ffd25e"><b>Pick ONE upgrade. Your call.</b></p>
  <div class="ups">${pool.map(k=>`<button class="up" data-k="${k}"><span class="e">${UPS[k].e}</span><b>${UPS[k].n}</b><span>${UPS[k].d}</span></button>`).join('')}</div>`);
  document.querySelectorAll('.up').forEach(b=>b.onclick=()=>{const k=b.dataset.k;S.up[k]=true;sfx.loot();
@@ -310,13 +332,13 @@ function bossIntro(){
  S.inBoss=true;S.used={};S.qIn=0;S.bossHP=S.bossMax;clearMarks();
  $('#boss').classList.add('on');hud();sfx.hit();shake();W.showArtifact(null);W.flyHome();W.bossEnter();
  card(`<div class="tag">BOSS FIGHT</div><div class="art">THE SCRAMBLER</div>
- <div class="rule">No more easy clicks. Type the names, spot the fake, explain WHY. Every right answer is a hit.</div>
+ <div class="rule">${MATH()?'Mixed codes now: whole-number long division, word problems, error hunts. Every right answer is a hit.':'No more easy clicks. Type the names, spot the fake, explain WHY. Every right answer is a hit.'}</div>
  <div class="say">Miss, and it re-scrambles the question and throws it back.</div><button class="big" id="go2">FIGHT ▶</button>`);
  $('#go2').onclick=()=>{
   const weak=r=>{const s=S.stats[r];return s&&s.t?s.r/s.t:1};
   const pool=shuffle(ITEMS.filter(i=>i.cat==='boss')).sort((a,b)=>weak(a.reg)-weak(b.reg));
-  const pick=[],kinds={};
-  for(const it of pool){if(pick.length>=S.bossMax-1)break;kinds[it.kind]=(kinds[it.kind]||0)+1;if(kinds[it.kind]<=3)pick.push(it)}
+  const pick=pool.filter(i=>i.must),kinds={};
+  for(const it of pool){if(pick.length>=S.bossMax-1)break;if(it.must)continue;kinds[it.kind]=(kinds[it.kind]||0)+1;if(kinds[it.kind]<=3)pick.push(it)}
   S.queue=shuffle(pick).concat(ITEMS.filter(i=>i.cat==='final'));S.total=S.queue.length;S.cleared=0;nextQ()};
 }
 function foundKey(){
@@ -331,29 +353,30 @@ function bossWin(){
 }
 function results(){
  const acc=S.first.t?S.first.r/S.first.t:0,beat=S.gems>S.rival;
- const mastered=ORDER.filter(r=>{const s=S.stats[r];return s.t>=3&&s.r/s.t>=.8});
- const weak=ORDER.filter(r=>!mastered.includes(r));
+ const th=MATH()?2:3,mastered=KEYS.filter(r=>{const s=S.stats[r];return s.t>=th&&s.r/s.t>=.8});
+ const weak=KEYS.filter(r=>!mastered.includes(r));
  const stars=acc>=.9&&beat?3:acc>=.75?2:1,mins=Math.round((Date.now()-S.t0)/60000);
- try{localStorage.setItem('pq10:'+GAME_ID,JSON.stringify({done:true,stars,score:S.gems,rulesMastered:mastered.length,rulesTotal:7,secret:S.secret,ts:Date.now()}))}catch(e){}
+ try{localStorage.setItem('pq10:'+GAME_ID+(MATH()?'-math':''),JSON.stringify({done:true,stars,score:S.gems,rulesMastered:mastered.length,rulesTotal:KEYS.length,secret:S.secret,ts:Date.now()}))}catch(e){}
  try{window.parent&&window.parent!==window&&window.parent.postMessage({pq10:'done',game:GAME_ID},'*')}catch(e){}
  const seen=new Set(),miss=S.missed.filter(i=>!seen.has(i.art)&&seen.add(i.art));
  ov(`<h2>${beat?'YOU BEAT MR. MUDABBIR!':'SCRAMBLER DOWN'}</h2>
  <div class="stars">${'★'.repeat(stars)}<i>${'★'.repeat(3-stars)}</i></div>
  <p>You <b>${S.gems}</b> 💎 vs Mr. Mudabbir <b>${S.rival}</b>${beat?'':' · so close. Rematch?'}</p>
  <div class="res">
-  <div><h3>LANDS MASTERED ${mastered.length}/7</h3>${mastered.map(r=>'✅ '+R[r].n).join('<br>')||'None yet'}${weak.length?'<br><span style="color:#ffb4c0">Still shaky: '+weak.map(r=>R[r].n).join(', ')+'</span>':''}</div>
+  <div><h3>${MATH()?'SKILLS':'LANDS'} MASTERED ${mastered.length}/${KEYS.length}</h3>${mastered.map(r=>'✅ '+kname(r)).join('<br>')||'None yet'}${weak.length?'<br><span style="color:#ffb4c0">Still shaky: '+weak.map(r=>kname(r)).join(', ')+'</span>':''}</div>
   <div><h3>RUN STATS</h3>First-try accuracy: <b>${Math.round(acc*100)}%</b><br>Best combo: <b>${S.best}</b><br>Secret: <b>${S.secret?'FOUND 🗝️':'still hidden...'}</b><br>Time: ${mins} min</div>
-  <div style="grid-column:1/3"><h3>${miss.length?'YOUR TRICKY ONES (put these on your own test!)':'ZERO MISSES. Now write your own 10-question test.'}</h3>
-  <ul style="margin:0;padding-left:22px">${miss.map(i=>`<li>${i.art} → <b>${i.kind==='pick'?i.a:R[i.a].n}</b></li>`).join('')}</ul></div>
- </div><button class="big" id="again">PLAY AGAIN ▶</button>`);
+  <div style="grid-column:1/3"><h3>${miss.length?(MATH()?'YOUR TRICKY ONES (redo these on paper)':'YOUR TRICKY ONES (put these on your own test!)'):(MATH()?'ZERO MISSES. Decimal division is locked in.':'ZERO MISSES. Now write your own 10-question test.')}</h3>
+  <ul style="margin:0;padding-left:22px">${miss.map(i=>`<li>${i.art} → <b>${i.kind==='pick'||i.kind==='num'?i.a:R[i.a].n}</b></li>`).join('')}</ul></div>
+ </div><button class="big" id="again">PLAY AGAIN ▶</button> <button class="ghost" id="other" style="font-size:22px;padding:12px 20px">Pick a mission ▶</button>`);
+ $('#other').onclick=()=>{$('#bossFace').textContent='🤖';reset();title()};
  $('#again').onclick=()=>{replay=true;$('#bossFace').textContent='🤖';ovOff();reset();startStage(0)};
 }
 
 /* ---------- boot ---------- */
-$('#bank').innerHTML=shuffle(ORDER).map(r=>`<div class="chip" id="chip-${r}">${R[r].n}<i></i></div>`).join('');
 try{W=createWorld($('#gl'),R,ORDER,{onRegion:r=>mapClick(r),onKey:()=>foundKey()});W.setSide($('#side').offsetWidth+34)}catch(e){console.error(e);location.replace('flat.html')}
 $('#home').onclick=()=>W.flyHome();
-window.__W=W;window.__dbg={startStage:i=>startStage(i),nextQ:()=>nextQ(),click:r=>mapClick(r),key:()=>foundKey()};
-window.__pq10={gameId:GAME_ID,items:ITEMS.map(i=>({skill:i.cat,prompt:(i.say+' '+i.art),answer:i.kind==='pick'?i.a:R[i.a].n,choices:i.o||(i.kind==='map'?ORDER.map(r=>R[r].n):undefined),why:i.why})),
+setMission('lands');
+window.__W=W;window.__dbg={startStage:i=>startStage(i),nextQ:()=>nextQ(),click:r=>mapClick(r),key:()=>foundKey(),num:v=>typedNum(v),mission:m=>{ovOff();setMission(m);reset();startStage(0)}};
+window.__pq10={gameId:GAME_ID,items:ITEMS_L.concat(ITEMS_M).map(i=>({skill:i.cat,prompt:(i.say+' '+i.art),answer:i.kind==='pick'||i.kind==='num'?i.a:R[i.a].n,choices:i.o||(i.kind==='map'?ORDER.map(r=>R[r].n):undefined),why:i.why})),
  state:()=>S,debugSkip(){ovOff();if(!S)reset();S.stage=3;S.gems=Math.max(S.gems,60);bossIntro()}};
 reset();title();

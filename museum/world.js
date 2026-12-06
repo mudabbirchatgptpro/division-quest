@@ -130,17 +130,25 @@ export function createWorld(canvas,REG,ORDER,cb){
  function fly(obj,to,toScale,dur,arc,done,tilt=0){const from=obj.position.clone(),fs=obj.scale.x,t0=obj.rotation.x;tween(dur,k=>{const e=ease(k);obj.position.lerpVectors(from,to,e);obj.position.y+=Math.sin(k*Math.PI)*arc;obj.scale.setScalar(fs+(toScale-fs)*e);obj.rotation.x=t0+(tilt-t0)*e},done)}
  function dismiss(){if(!hand)return;const h=hand;hand=null;
   if(trophies[h.id]){const r=trophies[h.id].r;fly(h.obj,slotPos(h.id,r),TROPHY_S,.6,3,()=>{regs[r].grp.attach(h.obj);h.obj.position.y=regs[r].top})}
-  else{const o=h.obj;tween(.25,k=>o.scale.setScalar(HAND_S*(1-k)),()=>scene.remove(o))}}
+  else{const o=h.obj,s0=o.scale.x;tween(.25,k=>o.scale.setScalar(s0*(1-k)),()=>scene.remove(o))}}
  function showArtifact(id){
   if(hand&&hand.id===id)return;dismiss();if(!id)return;
   let obj;const to=new T.Vector3(PL.x,HAND_Y,PL.z);
   if(trophies[id]){obj=trophies[id].obj;scene.attach(obj);fly(obj,to,HAND_S,.7,4,null,TILT)}
-  else{obj=buildArtifact(id);obj.position.copy(to);obj.rotation.x=TILT;obj.scale.setScalar(.01);scene.add(obj);tween(.4,k=>obj.scale.setScalar(HAND_S*(1-Math.pow(1-k,3))))}
+  else{obj=buildArtifact(id);obj.position.copy(to);obj.rotation.x=TILT;obj.scale.setScalar(.01);scene.add(obj);const hs=id==='x1'?HAND_S*.6:HAND_S;tween(.4,k=>obj.scale.setScalar(Math.max(.01,hs*(1-Math.pow(1-k,3)))))}
   hand={id,obj,wob:0};}
  function deliver(id,r){if(!hand||hand.id!==id)return;const h=hand;hand=null;trophies[id]={obj:h.obj,r};
   const to=slotPos(id,r);fly(h.obj,to,TROPHY_S,.9,6,()=>{regs[r].grp.attach(h.obj);h.obj.position.y=regs[r].top;h.obj.rotation.set(0,0,0);h.obj.children[0].rotation.y=-.4;burst(to.clone().setY(to.y+.4),0xffd25e,14);regs[r].jump=1})}
 
- /* ---------- boss ---------- */
+ /* ---------- power grid (math mission): a land goes dark, a crystal marks it when switched back on ---------- */
+const crystals={};
+function power(r,on){const R=regs[r];R.off=!on;
+ if(crystals[r]){R.grp.remove(crystals[r]);delete crystals[r]}
+ if(on){R.jump=1;burst(r,0x22d3ee,34);const g=new T.Group();
+  mk(new T.OctahedronGeometry(.6),new T.MeshStandardMaterial({color:0x9ffcff,emissive:0x22d3ee,emissiveIntensity:1.5,roughness:.2,flatShading:true}),0,0,0,g,false);
+  g.add(glow(0x22d3ee,4.5));g.position.set(R.cen.x,R.top+2.6,R.cen.z);g.scale.setScalar(.01);R.grp.add(g);crystals[r]=g;tween(.5,k=>g.scale.setScalar(Math.max(.01,k)))}}
+
+/* ---------- boss ---------- */
  const boss=new T.Group();boss.visible=false;scene.add(boss);const BOSS_HOME=new T.Vector3(X(470),7,Z(215));
  const metal=new T.MeshStandardMaterial({color:0x8d94c4,roughness:.4,metalness:.45,emissive:0x000000});
  const eyeM=new T.MeshBasicMaterial({color:0xff3355});
@@ -201,6 +209,7 @@ export function createWorld(canvas,REG,ORDER,cb){
  function frame(){if(!running)return;requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.05);time+=dt;oceanMat.uniforms.t.value=time*1.3;
   for(const r of ORDER){const R=regs[r];let lift=0,em=0,ec=WHITE,dark=0;
    switch(R.mode){case'show':lift=.6;em=.13;break;case'pulse':lift=.3+.18*Math.sin(time*7);em=.1+.2*(.5+.5*Math.sin(time*7));break;case'hit':lift=.35;em=.45;ec=GREEN;break;case'miss':em=.4;ec=RED;break;case'dim':lift=-.3;dark=.8;break}
+   if(R.off){dark=Math.max(dark,.86);lift-=.28}
    if(R.hover&&!R.mode&&live){lift+=.22;em+=.16}
    if(R.jump>0){lift+=Math.sin(R.jump*Math.PI)*.5;R.jump=Math.max(0,R.jump-dt*2.4)}
    R.grp.position.y+=(lift-R.grp.position.y)*Math.min(1,dt*10);
@@ -210,7 +219,7 @@ export function createWorld(canvas,REG,ORDER,cb){
   clouds.forEach((c,i)=>{c.position.x=c.userData.x+Math.sin(time*.2+i)*.4});
   herd.forEach(b=>{const u=b.userData,a=u.ph+time*u.sp,x=440+Math.cos(a)*u.rx,y=255+Math.sin(a)*u.rz;b.position.set(X(x),regs.gp.top+Math.abs(Math.sin(time*6+u.ph))*.04,Z(y));b.rotation.y=-Math.atan2(Math.cos(a)*u.rz,-Math.sin(a)*u.rx);u.legs.forEach((l,i)=>l.rotation.z=Math.sin(time*7+u.ph+(i%2?Math.PI:0))*.5)});
   sways.forEach(g=>{g.rotation.z=Math.sin(time*1.2+g.userData.ph)*.06});
-  sunGlow.material.opacity=.7+.2*Math.sin(time*2);
+  sunGlow.material.opacity=.7+.2*Math.sin(time*2);for(const r in crystals)crystals[r].rotation.y+=dt*1.6;
   if(hand){const o=hand.obj;o.children[0].rotation.y+=dt*.9;if(hand.wob>0){hand.wob=Math.max(0,hand.wob-dt*2.5);o.rotation.z=Math.sin(hand.wob*30)*.25*hand.wob}else o.rotation.z=0}
   plGlow.material.opacity=hand?.4+.1*Math.sin(time*3):.12;
   if(keyOn){key.rotation.y+=dt*2;key.position.y=regs.pl.top+.55+Math.sin(time*2)*.08;if(Math.floor(time*10)%110===0)burst(key.getWorldPosition(new T.Vector3()).add(new T.Vector3(0,2.6,0)),0xffd25e,1)}
@@ -234,10 +243,11 @@ export function createWorld(canvas,REG,ORDER,cb){
   showArtifact,deliver,shakeArtifact(){if(hand)hand.wob=1},
   bossEnter,bossHit,bossTaunt,bossDie,
   keyOn(v){keyOn=!!v;key.visible=!!v},
+ power,
   setAura(v){aura=!!v},
   burst,
   screenOf(where){const v=typeof where==='string'?(where==='boss'?boss.position.clone():where==='plinth'?new T.Vector3(PL.x,HAND_Y+1,PL.z):regs[where].cen.clone()):where.clone();v.project(camera);return[(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]},
-  reset(){dismiss();if(hand){scene.remove(hand.obj);hand=null}for(const id in trophies){const o=trophies[id].obj;o.parent&&o.parent.remove(o);delete trophies[id]}boss.visible=false;bossS.on=false;keyOn=false;key.visible=false;aura=false;for(const r of ORDER){regs[r].mode=null;regs[r].label.visible=false}flyHome(.6)},
+  reset(){dismiss();if(hand){scene.remove(hand.obj);hand=null}for(const id in trophies){const o=trophies[id].obj;o.parent&&o.parent.remove(o);delete trophies[id]}boss.visible=false;bossS.on=false;keyOn=false;key.visible=false;aura=false;for(const r of ORDER){regs[r].mode=null;regs[r].label.visible=false;regs[r].off=false;if(crystals[r]){regs[r].grp.remove(crystals[r]);delete crystals[r]}}flyHome(.6)},
   debug:{scene,camera,regs,trophies,boss,key,controls,get hand(){return hand}}
  };
 }
