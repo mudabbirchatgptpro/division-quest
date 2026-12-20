@@ -6,6 +6,8 @@ function buildRound(r){var o=[];for(var i=0;i<PER[r];i++)o.push({slot:1});return
 function fill(){var it=S.q[S.i];if(it&&it.slot&&S.round<5){S.q[S.i]=wrapItem(PQS.next(),S.round);save();}return S.q[S.i];}
 /* on load: if another game answered the open question meanwhile, take the next one */
 PQS.onSkip=function(later){var it=S&&S.q[S.i];if(!S||S.phase!=='play'||G.busy||!it||it.slot||it.done||it.recd||!(later===true?PQS.later():PQS.skip()))return;S.q[S.i]={slot:1};T0=Date.now();save();draw();};
+/* Pass: the monster falls, he gets the chest and the walk, and the same question opens the next gate. Not in the last gate. */
+function passGate(){var it=cur();if(S.phase!=='play'||G.busy||!it||it.done||it.recd||ROUNDS[S.round].boss)return;PQS.pass();it.done=true;S.coins+=S.bet;S.bet=0;S.rc=S.rt;S.i=S.q.length-1;S.q[S.i]=it;say('Pass! The gate is yours.','ok');save();busy(true);draw();winFx(it,0);}
 function resync(){var it=S.q[S.i];if(S.phase==='play'&&it&&!it.slot&&!it.done&&PQS.next().q!==it.q){S.q[S.i]={slot:1};save();}}
 function rec(it,ok,raw){if(it.recd)return;it.recd=true;if(PQS.next().q===it.q)PQS.record(it.skill,!!ok,true,raw===undefined?(ok?it.a:''):raw);}
 function isRight(it,raw){return it.choices?String(raw)===it.ansStr:PQS.parseNum(raw)!==null&&PQS.numEq(PQS.parseNum(raw),it.ansStr);}
@@ -98,7 +100,7 @@ function vPlay(){
     else h+='<form id="af" class="row"><input class="ans" id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Your answer"'+dis+'><button type="submit"'+dis+'>'+(it.silent?'Lock in':'Strike')+'</button></form>';
     if(fix)h+='<div class="hint">'+(it.choices?'Click':'Type')+' the right answer to move on.</div>';
     else if(it.kind==='math'&&!it.choices)h+='<div class="hint">Work it on paper first.</div>';
-    if(S.phase==='play'&&!it.done&&!it.recd)h+='<div class="row"><button class="ghost" data-a="skipq">⏭ Postpone: next question</button></div>';
+    if(S.phase==='play'&&!it.done&&!it.recd)h+='<div class="row"><button class="ghost" data-a="skipq">⏭ Postpone: next question</button>'+(ROUNDS[S.round].boss?'':'<button class="ghost" data-a="pass">🎟 Pass: win this gate, same question at the next</button>')+'</div>';
   }
   return{p:'<div class="cols"><div>'+h+'</div>'+(side?'<div>'+side+'</div>':'')+'</div><div class="msg '+S.mcls+'" id="msg">'+S.msg+'</div>'+tutorBox(),two:!!side};
 }
@@ -235,7 +237,7 @@ var ACT={
   pick:function(e){pickHero(e.dataset.k);},open:function(){startRound();},changehero:function(){S.phase='pick';save();enterPhaseWorld();draw();},
   walk:function(){W.autoWalk();},bet:function(e){placeBet(+e.dataset.v);},judge:function(e){judge(e.dataset.v==='1');},
   choice:function(e){strike(e.dataset.v);},pay:function(e){payBet(+e.dataset.v);},claim:goLoot,relic:function(e){takeRelic(+e.dataset.i);},
-  buy:buyBreak,skip:skipShop,afterboss:afterBoss,skipq:function(){PQS.onSkip(true);},again:function(){wipe();newRun();},copy:copyRep,tutor:function(e){tutor(e.dataset.v);}
+  buy:buyBreak,skip:skipShop,afterboss:afterBoss,pass:passGate,skipq:function(){PQS.onSkip(true);},again:function(){wipe();newRun();},copy:copyRep,tutor:function(e){tutor(e.dataset.v);}
 };
 document.addEventListener('click',function(e){SFX.init();var b=e.target.closest&&e.target.closest('[data-a]');if(!b||b.disabled||!G.ready)return;var f=ACT[b.dataset.a];if(f){SFX.play('click');f(b);}});
 document.addEventListener('submit',function(e){e.preventDefault();if(e.target.id==='af'){var a=$('ans');strike(a?a.value:'');}});
