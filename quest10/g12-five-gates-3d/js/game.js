@@ -1,17 +1,12 @@
-/* 2026-12-20: the 12 new questions in items.js, shared with Ember Pit (one progress record, so switching games never repeats one). */
-var ORDER=IT.map(function(x,i){return i;}),NQ=IT.length;
-function bossItem(i,lv,again){var g=IT[i][lv<2?'s':again?'t':'k'];return{kind:'math',skill:i,lv:lv,main:lv===2&&!again,q:g.q,ansStr:g.a,choices:null,traps:g.m,a:g.a,steps:g.w,tip:g.h,no:i+1};}
-var EKEY='emberpit.math.1220';
-function eLoad(){try{var o=JSON.parse(localStorage.getItem(EKEY)||'null');if(o&&o.r)return o;}catch(e){}return{n:0,next:0,due:[],r:{}};}
-function nextUp(){var n=eLoad().next;return n<NQ?n+1:1;}
-function rec(it,v){if(!it.main)return;var e=eLoad(),i=it.skill;if(e.r[i]&&e.r[i].k!==undefined)return;e.r[i]={k:v};e.next=Math.max(e.next,i+1);if(!v)e.due.push({i:i,v:'s',at:e.n+1});try{localStorage.setItem(EKEY,JSON.stringify(e));}catch(x){}}
-function trapHint(it,raw){var v=PQS.parseNum(raw),m=(it.traps||[]).filter(function(t){return PQS.numEq(v,t[0]);})[0];return m?m[1]:it.tip;}
-function buildRound(r){
-  var todo=ORDER.slice((S.from||1)-1),a=Math.round(todo.length*r/5),b=Math.round(todo.length*(r+1)/5),ids=todo.slice(a,b);
-  if(!ids.length)ids=[ORDER[r]];
-  return ids.map(function(id){var m=bossItem(id,2);if(ROUNDS[r].boss)m.silent=true;return m;});
-}
-function fresh(it,lv){return bossItem(it.skill,lv,true);}
+/* 2026-12-20: every question comes from the shared line (lib/pq-stream.js), so all games ask, record and continue together. */
+var PER=[3,3,3,3,5];
+function wrapItem(g,r){return{kind:'math',skill:g.skill,name:g.name,lv:g.lv,round:g.round,no:g.no,total:g.total,q:g.q,ansStr:g.a,choices:g.choices||null,traps:g.traps||[],a:g.a,steps:g.why,tip:g.tip,kindq:g.kind,silent:!!ROUNDS[r].boss};}
+function buildRound(r){var o=[];for(var i=0;i<PER[r];i++)o.push({slot:1});return o;}
+/* the current question is drawn from the line only when he reaches it */
+function fill(){var it=S.q[S.i];if(it&&it.slot&&S.round<5){S.q[S.i]=wrapItem(PQS.next(),S.round);save();}return S.q[S.i];}
+/* on load: if another game answered the open question meanwhile, take the next one */
+function resync(){var it=S.q[S.i];if(S.phase==='play'&&it&&!it.slot&&!it.done&&PQS.next().q!==it.q){S.q[S.i]={slot:1};save();}}
+function rec(it,ok,raw){if(it.recd)return;it.recd=true;if(PQS.next().q===it.q)PQS.record(it.skill,!!ok,true,raw===undefined?(ok?it.a:''):raw);}
 function isRight(it,raw){return it.choices?String(raw)===it.ansStr:PQS.parseNum(raw)!==null&&PQS.numEq(PQS.parseNum(raw),it.ansStr);}
 /* Five Gates 3D: game rules and the DOM HUD. The question engine is in core.js (copied verbatim from the 2D game).
    Rules are identical to the 2D "Five Gates"; this file only adds walking, the hero pick and the 3D effects. */
@@ -29,7 +24,7 @@ var RULES={
  IR:"Odd plurals (children, men, women): add 's.",
  ITS:'"its" owns. "it\'s" means it is.'
 };
-var SKILL_NAME={};IT.forEach(function(x,i){SKILL_NAME[i]=x.name||x.n;});
+var SKILL_NAME={};PQS.skills.forEach(function(k){SKILL_NAME[k.id]=k.name;});
 var RELICS=[
  [['🪨','Pebble of Patience','#8d99ae'],['🧦','Lucky Sock','#b08968'],['🕯️','Stub Candle','#e09f3e'],['🪵','Sturdy Stick','#a47148']],
  [['🧿','Storm Eye','#3a86ff'],['🪽','Swift Wing','#4cc9f0'],['🔮','Fog Orb','#9d4edd'],['🛡️','Mirror Shield','#06d6a0']],
@@ -37,7 +32,7 @@ var RELICS=[
 ];
 var GN=['Gate 1: Bone Scout','Gate 2: Hollow Rogue','Gate 3: The Traitor Mage','Gate 4: Iron Rattler','Gate 5: The Bone King'];
 var HERO_ORDER=['Knight','Mage','Rogue','Barbarian'],HERO_ROLE={Knight:'Knight',Mage:'Mage',Rogue:'Rogue',Barbarian:'Barbarian'};
-var KEY='fg3d:1220',HKEY='fg3d:hero',S=null,T0=0;
+var KEY='fg3d:line',HKEY='fg3d:hero',S=null,T0=0;
 var G={busy:false,hp:100,ready:false,coinPrev:null,stoneKey:''};
 function $(id){return document.getElementById(id);}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
@@ -46,9 +41,9 @@ function wipe(){try{localStorage.removeItem(KEY);}catch(e){}}
 function savedHero(){try{return localStorage.getItem(HKEY)||'';}catch(e){return'';}}
 function esc(t){return String(t).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 function hexInt(s){return parseInt(String(s).replace('#',''),16);}
-function newRun(){var h=savedHero();S={coins:5,round:0,phase:h?'intro':'pick',hero:h,q:[],i:0,pile:[],used:[],stats:{},relics:[],aura:'#7c6cff',traitors:0,keys:0,bet:0,rc:0,rt:0,from:+(new URLSearchParams(location.search).get('boss'))||nextUp(),boss:{math:[0,0],gram:[0,0]},bossMiss:[],start:Date.now(),msg:'',mcls:''};save();if(G.ready){W.resetRun();enterPhaseWorld();}draw();}
+function newRun(){var h=savedHero();S={coins:5,round:0,phase:h?'intro':'pick',hero:h,q:[],i:0,pile:[],used:[],stats:{},relics:[],aura:'#7c6cff',traitors:0,keys:0,bet:0,rc:0,rt:0,boss:{math:[0,0],gram:[0,0]},bossMiss:[],start:Date.now(),msg:'',mcls:''};save();if(G.ready){W.resetRun();enterPhaseWorld();}draw();}
 function stat(k){if(!S.stats[k])S.stats[k]={asked:0,cold:0};return S.stats[k];}
-function cur(){return S.q[S.i];}
+function cur(){return S.phase==='play'?fill():S.q[S.i];}
 function tutorBox(){return'<div class="tutor"><label for="tpw">Tutor only:</label><input id="tpw" placeholder="type TUTOR" autocomplete="off"><button class="ghost" data-a="tutor" data-v="skip">End this round</button><button class="ghost" data-a="tutor" data-v="reset">New run</button></div>';}
 function tutor(what){var v=$('tpw');if(!v||v.value.trim().toUpperCase()!=='TUTOR'){if(v){v.value='';v.placeholder='type TUTOR first';}return;}if(what==='reset'){wipe();newRun();}else if(S.phase==='play'||S.phase==='fix'){endRound();}}
 function say(t,c){S.msg=t;S.mcls=c||'';}
@@ -83,11 +78,11 @@ function dropCoin(){
 /* ---------- views: each returns {p: panel html, o: overlay html, two: bool} ---------- */
 function vPick(){var h='<div class="title"><h1>Choose your hero</h1><p>Click a hero or press 1 to 4.</p></div>';
   HERO_ORDER.forEach(function(k,i){h+='<button class="hcard'+(S.hero===k?' sel':'')+'" data-a="pick" data-k="'+k+'" id="hc'+i+'"><span class="num">'+(i+1)+'</span><b>'+esc(W.heroInfo[k].name)+'</b><small>'+HERO_ROLE[k]+'</small></button>';});return{c:h};}
-function vIntro(){return{o:'<div class="box"><h1>Five Gates</h1><p style="max-width:56ch;margin:0">Five gates. A skeleton guards each one. Every answer you get right with no help casts a spell at it and drops a coin.</p><div class="card" style="width:100%"><h3>HOW IT WORKS</h3>Walk the hall with the arrow keys. Type your answers and press Enter.<br>Right with no help: +1 coin. Throwaway answer: −1 coin.<br>Miss one and it comes back in the next two gates, easier first, then full strength.<br>Take a coin challenge before each gate. It pays double only if your checks are on paper.<br>Gate 5 is the Bone King. No hints, no second tries.</div><div class="row center"><label for="startAt" style="font-size:20px">Start at boss number</label><input id="startAt" type="number" min="1" max="'+NQ+'" value="'+(S.from||1)+'" style="width:90px;font-size:24px;text-align:center"><span class="hint">of '+NQ+'</span></div><div class="row center"><button class="primary" data-a="open">Open Gate 1</button><button class="ghost" data-a="changehero">Change hero</button></div></div>'};}
+function vIntro(){return{o:'<div class="box"><h1>Five Gates</h1><p style="max-width:56ch;margin:0">Five gates. A skeleton guards each one. Every answer you get right with no help casts a spell at it and drops a coin.</p><div class="card" style="width:100%"><h3>HOW IT WORKS</h3>Walk the hall with the arrow keys. Type your answers and press Enter.<br>Right with no help: +1 coin. Throwaway answer: −1 coin.<br>Miss one and it comes back later, in any game, with new numbers.<br>Take a coin challenge before each gate. It pays double only if your checks are on paper.<br>Gate 5 is the Bone King. No hints, no second tries.</div><div class="row center"><button class="primary" data-a="open">Open Gate 1</button><button class="ghost" data-a="changehero">Change hero</button></div></div>'};}
 function vWalk(){return{p:'<div class="row center"><button class="primary walk" data-a="walk">Walk there</button><span class="hint">Hold ↑ or W to walk. Or click the floor.</span></div>'};}
 function vBet(){var max=Math.min(5,S.coins),b='';for(var k=0;k<=max;k++)b+='<button class="'+(k?'':'ghost')+'" data-a="bet" data-v="'+k+'">'+(k?k+(k===1?' coin':' coins'):'No challenge')+'</button>';
   return{p:'<h2>'+GN[S.round]+'</h2><p style="margin:0 0 8px;font-size:20px">Challenge: get at least <b>'+target()+' of '+S.rt+'</b> right with no help. <span class="hint">Put in coins. Win with your checks on paper and you get double back.</span></p><div class="row">'+b+'</div>'};}
-function target(){return Math.ceil(S.rt*.8);}
+function target(){return Math.ceil(S.rt*.66);}
 function vPlay(){
   var it=cur(),def=ROUNDS[S.round],fix=S.phase==='fix',h='',side='',dis=G.busy?' disabled':'';
   if(it.claim&&!fix&&!it.judged){
@@ -95,7 +90,7 @@ function vPlay(){
     h+='<div class="tag">THE TUTOR SAYS</div><div class="q">'+shown+(it.kind==='gram'?'<small>('+esc(it.base)+')</small>':'')+'</div>';
     h+='<div class="row"><button class="good" data-a="judge" data-v="0"'+dis+'>True</button><button class="bad" data-a="judge" data-v="1"'+dis+'>Traitor!</button></div><div class="hint">Or click a stone. Keys: ← True, → Traitor.</div>';
   }else{
-    h+='<div class="tag">'+(it.ret?(it.lv<2?'ONE STEP BACK':'BACK AT FULL STRENGTH'):'BOSS '+it.no+' OF '+NQ)+' · '+esc(SKILL_NAME[it.skill])+'</div><div class="q"'+(it.q.length>40?' style="font-size:26px;line-height:1.35"':'')+'>'+esc(it.q)+(it.kind==='gram'?'<small>('+esc(it.base)+')</small>':'')+'</div>';
+    h+='<div class="tag">'+(it.round===1?'QUESTION '+it.no+' OF '+it.total:it.lv<2?'ONE STEP BACK':'REMATCH, NEW NUMBERS')+' · '+esc(SKILL_NAME[it.skill])+'</div><div class="q"'+(it.q.length>40?' style="font-size:26px;line-height:1.35"':'')+'>'+esc(it.q)+(it.kind==='gram'?'<small>('+esc(it.base)+')</small>':'')+'</div>';
     if(fix)side='<div class="card steps"><h3>HOW TO GET IT</h3>'+it.steps+'</div>';
     else if(it.lv<2&&it.tip)side='<div class="card rule"><h3>POWER CARD</h3>'+esc(it.tip)+'</div>';
     if(it.choices)h+='<div class="row">'+it.choices.map(function(c){return'<button class="ghost" data-a="choice" data-v="'+esc(c)+'"'+dis+'>'+esc(c)+'</button>';}).join('')+'</div>';
@@ -117,10 +112,10 @@ function vBossEnd(){var b=S.boss,pm=b.math[0]>=Math.ceil(b.math[1]*.8),pg=b.gram
   var h='<div class="row" style="justify-content:space-between"><div><h2>'+(beat?'The Bone King falls':'The Bone King still stands')+'</h2><span class="hint">Pass is 4 out of 5.</span></div><div class="row"><div class="card"><h3>LAST GATE</h3><b style="font:400 34px var(--display);color:var(--gold)">'+b.math[0]+'/'+b.math[1]+'</b> '+(pm?'Beaten':'Not yet')+'</div></div>';
   if(S.bet>0&&!S.betDone)h+='<div class="card"><h3>TUTOR DECIDES</h3>Are the multiply-back checks on paper?<div class="row" style="margin-top:8px"><button class="good" data-a="pay" data-v="2">Yes, pay double</button><button class="ghost" data-a="pay" data-v="1">No, return the coins</button></div></div>';
   else h+='<button class="primary" data-a="afterboss">'+(S.bossMiss.length?'Fix your '+S.bossMiss.length+' miss'+(S.bossMiss.length>1?'es':''):'See the report')+'</button>';return{p:h+'</div>'};}
-function reportText(){var b=S.boss,L=['Five Gates report','Time: '+Math.round(((S.end||Date.now())-S.start)/60000)+' min','Last gate: '+b.math[0]+'/'+b.math[1],'Started at boss '+(S.from||1)+' of '+NQ,'Coins left: '+S.coins,'','Right with no help, by skill:'];
+function reportText(){var b=S.boss,L=['Five Gates report','Time: '+Math.round(((S.end||Date.now())-S.start)/60000)+' min','Last gate: '+b.math[0]+'/'+b.math[1],'All games together: '+PQS.summary().mastered+' of '+PQS.summary().total+' beaten','Coins left: '+S.coins,'','Right with no help, by skill:'];
   Object.keys(SKILL_NAME).forEach(function(k){var s=S.stats[k];if(s)L.push('  '+SKILL_NAME[k]+': '+s.cold+'/'+s.asked);});return L.join('\n');}
 function vReport(){var rows='';Object.keys(SKILL_NAME).forEach(function(k){var s=S.stats[k];if(s)rows+='<tr><td>'+esc(SKILL_NAME[k])+'</td><td>'+s.cold+' / '+s.asked+'</td><td>'+(s.asked&&s.cold/s.asked>=.8?'Solid':'Needs more')+'</td></tr>';});
-  return{o:'<div class="box"><h1>Run report</h1><div class="row" style="align-items:flex-start;flex-wrap:nowrap;width:100%"><div class="card" style="flex:1.2"><table><tr><th>Skill</th><th>Right with no help</th><th></th></tr>'+rows+'</table></div><div class="card" style="flex:1"><h3>FOR THE PARENT</h3><textarea id="rep" readonly>'+esc(reportText())+'</textarea><div class="row" style="margin-top:6px"><button class="ghost" data-a="copy">Copy report</button></div></div></div><div class="msg '+S.mcls+'" id="rmsg">'+S.msg+'</div>'+tutorBox()+'</div>'};}
+  return{o:'<div class="box"><h1>Run report</h1><div class="row" style="align-items:flex-start;flex-wrap:nowrap;width:100%"><div class="card" style="flex:1.2"><table><tr><th>Skill</th><th>Right with no help</th><th></th></tr>'+rows+'</table></div><div class="card" style="flex:1"><h3>FOR THE PARENT</h3><textarea id="rep" readonly>'+esc(reportText())+'</textarea><div class="row" style="margin-top:6px"><button class="ghost" data-a="copy">Copy report</button><button class="primary" data-a="again">Play again: next questions</button></div></div></div><div class="msg '+S.mcls+'" id="rmsg">'+S.msg+'</div>'+tutorBox()+'</div>'};}
 
 var VIEWS={pick:vPick,intro:vIntro,walk:vWalk,bet:vBet,play:vPlay,fix:vPlay,roundEnd:vRoundEnd,loot:vLoot,shop:vShop,brk:vBreak,bossEnd:vBossEnd,report:vReport};
 function draw(){
@@ -152,15 +147,15 @@ function advance(){
   if(S.i>=S.q.length){endRound();return;}
   G.hp=Math.round(100*(S.q.length-S.i)/S.q.length);save();draw();
 }
-function toPile(it){S.pile.push({item:plain(it),left:2});}
+function toPile(){}/* misses come back through the shared line */
 function winFx(it,coins){
   busy(true);
   var len=S.q.length,i0=S.i;
   W.fxRight(function(){setHp(Math.round(100*(len-i0-1)/len));if(coins>0)flyCoin();});
   after(1650,function(){busy(false);say('');advance();});
 }
-function win(it,coins,text){rec(it,1);var st=stat(it.skill);st.cold++;S.coins+=coins;it.done=true;if(!it.ret)S.rc++;else if(it.left>0)S.pile.push({item:plain(it),left:it.left});say(text+' +'+coins+' 🪙','ok');save();busy(true);draw();winFx(it,coins);}
-function miss(it,text){rec(it,0);toPile(it);say(text,'no');S.phase='fix';save();draw();vig();W.fxMiss();}
+function win(it,coins,text){rec(it,1,it.a);var st=stat(it.skill);st.cold++;S.coins+=coins;it.done=true;if(!it.ret)S.rc++;say(text+' +'+coins+' 🪙','ok');save();busy(true);draw();winFx(it,coins);}
+function miss(it,text,raw){rec(it,0,raw);toPile(it);say(text,'no');S.phase='fix';save();draw();vig();W.fxMiss();}
 function judge(saidTraitor){
   if(G.busy)return;var it=cur();stat(it.skill).asked++;it.judged=true;
   if(it.claim.lie&&saidTraitor){S.traitors++;it.fixing=true;say('Caught! Now type the right answer for +2.','ok');save();W.stoneAnswer('TRAITOR!',true);draw();return;}
@@ -172,14 +167,14 @@ function strike(raw){
   if(!it.choices&&PQS.parseNum(raw)===null){say('Type a number, like 0.45','warn');draw();return;}
   if(S.phase==='fix'){if(isRight(it,raw)){say('');advance();}else{say('Not yet. Read the steps and type the right answer.','warn');draw();}return;}
   var ok=isRight(it,raw),dt=Date.now()-T0;
-  if(it.silent){rec(it,ok?1:0);var b=S.boss[it.kind];b[1]++;stat(it.skill).asked++;if(ok){b[0]++;stat(it.skill).cold++;S.coins+=2;S.rc++;}else S.bossMiss.push(plain(it));say('Locked in.','warn');it.done=true;save();busy(true);draw();
+  if(it.silent){rec(it,ok?1:0,raw);var b=S.boss[it.kind];b[1]++;stat(it.skill).asked++;if(ok){b[0]++;stat(it.skill).cold++;S.coins+=2;S.rc++;}else S.bossMiss.push(plain(it));say('Locked in.','warn');it.done=true;save();busy(true);draw();
     W.charge(S.boss.math[1],S.rt);after(1000,function(){busy(false);say('');advance();});return;}
   if(it.fixing){if(ok){win(it,2,'Traitor fixed.');}else miss(it,'You caught it, but that fix is wrong.');return;}
   if(!it.counted){stat(it.skill).asked++;it.counted=true;}
-  if(ok){if(it.junked){rec(it,0);toPile(it);say('Right, but not first try. No coin.','warn');it.done=true;save();busy(true);draw();winFx(it,0);}else win(it,1,'Hit!');return;}
+  if(ok){if(it.junked){rec(it,0,it.junkRaw);toPile(it);say('Right, but not first try. No coin.','warn');it.done=true;save();busy(true);draw();winFx(it,0);}else win(it,1,'Hit!');return;}
   var junk=!it.junked&&(dt<2500||/^[01]?$/.test(raw.trim()));
-  if(junk){it.junked=true;S.coins=Math.max(0,S.coins-1);say('Throwaway answer. −1 🪙. Do it properly.','warn');save();draw();T0=Date.now();W.fxJunk();dropCoin();return;}
-  miss(it,'Miss. '+(it.choices?'':trapHint(it,raw))+' It will come back.');
+  if(junk){it.junked=true;it.junkRaw=raw;S.coins=Math.max(0,S.coins-1);say('Throwaway answer. −1 🪙. Do it properly.','warn');save();draw();T0=Date.now();W.fxJunk();dropCoin();return;}
+  miss(it,'Miss. '+(it.choices?'':PQS.hint(it,raw).replace(' Then check each step on paper.',''))+' It will come back.',raw);
 }
 function endRound(){
   if(S.fixing){S.fixing=false;S.phase='report';S.round=5;S.end=Date.now();save();enterPhaseWorld();draw();return;}
@@ -235,10 +230,10 @@ function enterPhaseWorld(){
 
 /* ---------- events ---------- */
 var ACT={
-  pick:function(e){pickHero(e.dataset.k);},open:function(){var f=$('startAt'),n=f?Math.round(+f.value):1;S.from=Math.max(1,Math.min(NQ,n||1));startRound();},changehero:function(){S.phase='pick';save();enterPhaseWorld();draw();},
+  pick:function(e){pickHero(e.dataset.k);},open:function(){startRound();},changehero:function(){S.phase='pick';save();enterPhaseWorld();draw();},
   walk:function(){W.autoWalk();},bet:function(e){placeBet(+e.dataset.v);},judge:function(e){judge(e.dataset.v==='1');},
   choice:function(e){strike(e.dataset.v);},pay:function(e){payBet(+e.dataset.v);},claim:goLoot,relic:function(e){takeRelic(+e.dataset.i);},
-  buy:buyBreak,skip:skipShop,afterboss:afterBoss,copy:copyRep,tutor:function(e){tutor(e.dataset.v);}
+  buy:buyBreak,skip:skipShop,afterboss:afterBoss,again:function(){wipe();newRun();},copy:copyRep,tutor:function(e){tutor(e.dataset.v);}
 };
 document.addEventListener('click',function(e){SFX.init();var b=e.target.closest&&e.target.closest('[data-a]');if(!b||b.disabled||!G.ready)return;var f=ACT[b.dataset.a];if(f){SFX.play('click');f(b);}});
 document.addEventListener('submit',function(e){e.preventDefault();if(e.target.id==='af'){var a=$('ans');strike(a?a.value:'');}});
@@ -270,8 +265,8 @@ function onFrame(){
   W.onArrive=onArrive;W.onFrame=onFrame;W.onStone=function(l){if(S.phase==='play'&&cur()&&cur().claim&&!cur().judged&&!G.busy)judge(l==='TRAITOR!');};
   W.ready.then(function(){
     var old=load();G.ready=true;
-    if(old&&old.phase&&old.phase!=='report'&&old.hero){S=old;T0=Date.now();}
-    else{var h=savedHero();S={coins:5,round:0,phase:h?'intro':'pick',hero:h,q:[],i:0,pile:[],used:[],stats:{},relics:[],aura:'#7c6cff',traitors:0,keys:0,bet:0,rc:0,rt:0,from:+(new URLSearchParams(location.search).get('boss'))||nextUp(),boss:{math:[0,0],gram:[0,0]},bossMiss:[],start:Date.now(),msg:'',mcls:''};save();}
+    if(old&&old.phase&&old.phase!=='report'&&old.hero){S=old;T0=Date.now();resync();}
+    else{var h=savedHero();S={coins:5,round:0,phase:h?'intro':'pick',hero:h,q:[],i:0,pile:[],used:[],stats:{},relics:[],aura:'#7c6cff',traitors:0,keys:0,bet:0,rc:0,rt:0,boss:{math:[0,0],gram:[0,0]},bossMiss:[],start:Date.now(),msg:'',mcls:''};save();}
     window.S=S;
     enterPhaseWorld();draw();
     if(S.phase==='brk')tick();
