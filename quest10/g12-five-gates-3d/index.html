@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Five Gates 3D</title>
+<meta name="claude:search" content="A 3D castle game for dividing decimals and using apostrophes in plural and possessive nouns. Walk a torch-lit hall, face a skeleton at each of five gates, type answers to cast spells, take coin challenges on your own score, catch tutor traitors, open chests for relics, and beat the Bone King. Also called a math and grammar boss rush or 3D quiz battle.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Nunito:wght@500;700;900&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/jsm/"}}</script>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#0a0814; --panel:rgba(20,15,36,.9); --panel2:#2c2645; --ink:#f7f0e0; --muted:#b4acd0;
+  --gold:#ffb627; --hit:#45d6a0; --miss:#ff5f78; --aura:#7c6cff;
+  --display:"Bungee","Arial Black",Impact,sans-serif;
+  --body:"Nunito","Avenir Next","Segoe UI",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--ink);font:500 18px/1.4 var(--body);user-select:none;-webkit-user-select:none}
+input,textarea{user-select:text;-webkit-user-select:text}
+canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
+#hud{position:fixed;inset:0;pointer-events:none}
+#hud>*{pointer-events:auto}
+button{font:400 18px var(--display);letter-spacing:.5px;padding:12px 20px;border-radius:12px;border:0;background:linear-gradient(#ffc84a,#ff9f1c);color:#2b1a00;cursor:pointer;box-shadow:0 3px 0 #a35a00,0 6px 14px #0008}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 #a35a00}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+button.ghost{background:var(--panel2);color:var(--ink);box-shadow:0 3px 0 #130f24,0 6px 14px #0008}
+button.bad{background:linear-gradient(#ff7c92,#ff4466);color:#fff;box-shadow:0 3px 0 #9a1d36,0 6px 14px #0008}
+button.good{background:linear-gradient(#5be8b4,#26c08a);color:#06241a;box-shadow:0 3px 0 #0d6e4d,0 6px 14px #0008}
+button:disabled{opacity:.4;cursor:not-allowed}
+/* top bar */
+#top{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:14px;padding:10px 16px;background:linear-gradient(#0a0814e0,#0a081400);pointer-events:none}
+#top>*{pointer-events:auto}
+#gate{font:400 22px var(--display);color:var(--gold);text-shadow:0 2px 0 #000a;letter-spacing:.5px;flex:1}
+#belt{font-size:26px;min-width:40px;text-align:right;text-shadow:0 2px 6px #000}
+#coins{display:flex;align-items:center;gap:8px;background:#1b1530d9;border:2px solid #ffb62788;border-radius:999px;padding:4px 16px 4px 8px;font:400 26px var(--display);color:var(--gold);font-variant-numeric:tabular-nums}
+#coins .coin{width:28px;height:28px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3b0,#ffc72c 45%,#c88400);border:2px solid #8a5a00;box-shadow:0 0 12px #ffc72c99;display:inline-block}
+#coins.bump{animation:bump .4s}
+@keyframes bump{40%{transform:scale(1.2)}}
+#mute{padding:6px 10px;font-size:20px;border-radius:999px}
+/* monster bar */
+#monbar{position:absolute;top:54px;left:50%;transform:translateX(-50%);text-align:center;display:none;width:min(440px,70vw);pointer-events:none}
+#monname{font:400 18px var(--display);text-shadow:0 2px 0 #000a;color:#fff}
+.hp{height:16px;background:#0b0916cc;border:2px solid #000a;border-radius:9px;overflow:hidden;margin-top:4px}
+.hp i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ff3355,#ffb627);transition:width .35s}
+#qn{font-size:15px;color:var(--muted);margin-top:3px;text-shadow:0 1px 3px #000}
+/* walk hint */
+#walkhint{position:absolute;left:50%;top:20%;transform:translateX(-50%);text-align:center;display:none;pointer-events:none}
+#walkhint .big{font:400 40px var(--display);color:#fff;text-shadow:0 3px 0 #000b,0 0 24px #ffb627;animation:pulse 1.4s infinite}
+#walkhint .small{font-size:20px;color:var(--muted);margin-top:6px;text-shadow:0 1px 4px #000}
+@keyframes pulse{50%{transform:scale(1.06)}}
+/* panel */
+#panel{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);width:min(1060px,96vw);background:var(--panel);border:2px solid #ffb62766;border-radius:18px;padding:12px 20px 12px;backdrop-filter:blur(6px);box-shadow:0 8px 30px #000a;display:none;max-height:40vh}
+#panel .cols{display:grid;grid-template-columns:1fr;gap:6px 22px;align-items:center}
+#panel.two .cols{grid-template-columns:minmax(0,1fr) minmax(0,.95fr)}
+#panel h2,#overlay h2{font:400 24px var(--display);margin:0 0 4px;color:var(--gold)}
+.q{font-size:30px;font-weight:900;line-height:1.2}
+.q small{display:block;font-size:19px;font-weight:700;color:var(--muted);margin-top:2px}
+.tag{font:400 13px var(--display);letter-spacing:1px;color:var(--muted)}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.row.center{justify-content:center}
+input.ans{font:900 30px var(--body);width:min(280px,100%);padding:8px 14px;border-radius:12px;border:3px solid #4a3f70;background:#0d0b15;color:var(--ink);text-align:center}
+input.ans:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 4px #ffb62740}
+input.ans:disabled{opacity:.5}
+.card{background:#0d0b15cc;border-radius:12px;padding:10px 14px;text-align:left}
+.card.rule{border-left:6px solid var(--aura)} .card.steps{border-left:6px solid var(--miss)}
+.card h3{margin:0 0 4px;font:400 14px var(--display);color:var(--muted);letter-spacing:1px}
+.card{font-size:18px}
+.msg{min-height:26px;font-weight:900;font-size:20px}
+.msg.ok{color:var(--hit)} .msg.no{color:var(--miss)} .msg.warn{color:var(--gold)}
+.hint{color:var(--muted);font-size:17px}
+.big{font:400 52px var(--display);color:var(--gold);line-height:1.1}
+.relic{display:flex;align-items:center;gap:12px;background:#0d0b15e6;border:3px solid #4a3f70;border-radius:14px;padding:10px 16px;min-width:230px;cursor:pointer;color:var(--ink);font:700 18px var(--body);box-shadow:none;text-align:left}
+.relic:hover{border-color:var(--gold);transform:translateY(-2px)}
+.relic .e{font-size:44px;line-height:1}
+.relic b{display:block;font:400 16px var(--display)} .relic .t{font:400 12px var(--display);color:var(--muted)}
+.tutor{margin-top:6px;font-size:13px;color:var(--muted);display:flex;gap:8px;align-items:center;flex-wrap:wrap;opacity:.75}
+.tutor input{width:90px;padding:3px 6px;border-radius:6px;border:1px solid var(--panel2);background:#0d0b15;color:var(--ink)}
+.tutor button{font:400 11px var(--display);padding:5px 9px;box-shadow:none}
+/* overlay (centered cards) */
+#overlay{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,#0a081499,#0a0814dd)}
+#overlay .box{background:var(--panel);border:2px solid #ffb62766;border-radius:20px;padding:20px 28px;width:min(900px,94vw);max-height:92vh;text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center;box-shadow:0 10px 40px #000b}
+#overlay h1{font:400 40px var(--display);color:var(--gold);margin:0;text-shadow:0 3px 0 #000a}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:15px}
+th,td{padding:1px 8px;white-space:nowrap;line-height:1.3;text-align:left;border-bottom:1px solid var(--panel2)} th{color:var(--muted);font-weight:700;font-size:14px}
+textarea{width:100%;height:150px;background:#0d0b15;color:var(--ink);border:1px solid var(--panel2);border-radius:10px;padding:8px;font:13px ui-monospace,Menlo,monospace}
+/* pick */
+#cards{position:absolute;inset:0;display:none;pointer-events:none}
+#cards .title{position:absolute;top:5%;left:50%;transform:translateX(-50%);text-align:center}
+#cards .title h1{font:400 46px var(--display);color:var(--gold);margin:0;text-shadow:0 3px 0 #000b,0 0 30px #ffb62766}
+#cards .title p{margin:4px 0 0;font-size:20px;color:#fff;text-shadow:0 2px 6px #000}
+.hcard{position:absolute;bottom:7%;transform:translateX(-50%);width:min(230px,22vw);padding:10px 8px;background:var(--panel);color:var(--ink);border:3px solid #ffb62788;border-radius:16px;font:700 17px var(--body);text-align:center;pointer-events:auto;box-shadow:0 6px 20px #000a}
+.hcard:hover,.hcard.sel{border-color:#fff;background:#3a2f66;transform:translateX(-50%) translateY(-4px)}
+.hcard .num{display:inline-block;font:400 18px var(--display);background:var(--gold);color:#2b1a00;border-radius:8px;padding:0 9px;margin-right:6px}
+.hcard b{font:400 17px var(--display);display:block;margin-top:4px} .hcard small{color:var(--muted);font-size:15px}
+/* fx */
+#vig{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .5s;background:radial-gradient(ellipse at center,#ff1a3300 35%,#ff1a33b0 100%)}
+#vig.on{opacity:1;transition:opacity .08s}
+#fly{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.cf{position:absolute;width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3b0,#ffc72c 45%,#c88400);border:2px solid #8a5a00;box-shadow:0 0 14px #ffc72c;margin:-15px 0 0 -15px}
+.key{position:absolute;width:70px;height:70px;margin:-35px 0 0 -35px;border-radius:50%;background:transparent;box-shadow:none;padding:0;border:0;cursor:pointer;display:none}
+.key:hover{box-shadow:0 0 0 3px #ffd24a88}
+#loading{position:fixed;inset:0;z-index:50;background:#0a0814;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .5s}
+#loading .lt{font:400 56px var(--display);color:var(--gold);text-shadow:0 4px 0 #000}
+.lbar{width:min(420px,70vw);height:14px;background:#1b1530;border-radius:8px;overflow:hidden;border:2px solid #4a3f70}
+.lbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff9f1c,#ffe066);transition:width .2s}
+#ltxt{color:var(--muted)}
+body[data-ph=pick] #top,body[data-ph=pick] #monbar{display:none}
+@media (max-height:760px){.q{font-size:29px} #panel{padding:10px 18px}}
+@media (prefers-reduced-motion:reduce){#walkhint .big{animation:none}}
+</style>
+</head>
+<body data-ph="loading">
+<canvas id="gl" tabindex="-1"></canvas>
+<div id="loading"><div class="lt">FIVE GATES</div><div class="lbar"><i id="lfill"></i></div><div id="ltxt">Lighting the torches...</div></div>
+<div id="hud">
+  <div id="top"><div id="gate"></div><div id="belt" title="Relics"></div><div id="coins"><span class="coin"></span><b id="coinN">5</b></div><button id="mute" class="ghost" aria-label="Sound on or off">🔊</button></div>
+  <div id="monbar"><div id="monname"></div><div class="hp"><i id="hpfill"></i></div><div id="qn"></div></div>
+  <div id="walkhint"><div class="big" id="whbig">Hold ↑ to walk to the gate</div><div class="small">Arrow keys or W A S D. Or press the Walk there button.</div></div>
+  <div id="cards"></div>
+  <div id="panel"></div>
+  <div id="overlay"></div>
+  <div id="vig"></div><div id="fly"></div>
+  <button class="key" id="keybtn" aria-label="A small key is hidden here. Click it."></button>
+</div>
+<script src="js/core.js"></script>
+<script src="js/pq-stream.js"></script>
+<script src="js/audio.js"></script>
+<script type="module" src="js/world.js"></script>
+<script src="js/items.js"></script>
+<script src="js/game.js"></script>
+<a href="../index.html" style="position:fixed;left:14px;bottom:10px;z-index:50;font:600 14px sans-serif;color:#fff;background:#0009;padding:6px 12px;border-radius:16px;text-decoration:none">&larr; Quest Map</a>
+</body>
+</html>

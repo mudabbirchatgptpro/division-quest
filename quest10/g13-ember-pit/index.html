@@ -1,0 +1,665 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ember Pit: Level Up</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=IBM+Plex+Sans:wght@400;600&display=swap">
+<style>
+/* Layout: one full-screen canvas arena, HTML HUD on top, overlays centered for menu / item pick / game over. Single dark look by choice. */
+:root{
+  --pit:#121418; --floor:#1c1f25; --line:#2a2e36; --ink:#ece6da; --dim:#9a958c;
+  --ember:#f2a33a; --blood:#e0485a; --heal:#5ccf8f;
+  --common:#9fb0c4; --rare:#4fc3d9; --epic:#d36ae6;
+  --panel:rgba(18,20,24,.92);
+  --display:"Chakra Petch",ui-sans-serif,system-ui,sans-serif;
+  --body:"IBM Plex Sans",ui-sans-serif,system-ui,sans-serif;
+  color-scheme:dark;
+}
+html,body{height:100%}
+[hidden]{display:none!important}
+body{background:var(--pit);color:var(--ink);font-family:var(--body);overflow:hidden;user-select:none;-webkit-user-select:none}
+#game{position:fixed;inset:0}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.hud{position:fixed;top:0;left:0;right:0;display:flex;gap:12px;align-items:center;flex-wrap:wrap;
+  padding-top:calc(env(safe-area-inset-top,0px) + 12px);padding-bottom:8px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));pointer-events:none}
+.hp{flex:1 1 200px;max-width:320px}
+.hp .bar{height:14px;background:#2b1a1e;border:1px solid #47282e;border-radius:3px;overflow:hidden;position:relative}
+.hp .fill{height:100%;background:linear-gradient(90deg,var(--blood),#ff7a6b);width:100%;transition:width .12s}
+.hp .txt{font:600 12px var(--body);color:var(--dim);margin-top:3px;font-variant-numeric:tabular-nums}
+.stat{font:700 15px var(--display);letter-spacing:.04em;text-transform:uppercase;font-variant-numeric:tabular-nums;background:var(--panel);border:1px solid var(--line);padding:5px 10px;border-radius:4px}
+.stat b{color:var(--ember);font-weight:700}
+.pausebtn{pointer-events:auto;margin-left:auto;font:700 13px var(--display);letter-spacing:.06em;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 12px;cursor:pointer}
+.pausebtn:focus-visible,.card:focus-visible,.btn:focus-visible{outline:2px solid var(--ember);outline-offset:2px}
+.bag{position:fixed;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none;
+  padding-bottom:calc(env(safe-area-inset-bottom,0px) + 12px);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.chip{font:600 11px var(--body);background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--c);padding:3px 7px;border-radius:3px;white-space:nowrap}
+.chip i{font-style:normal;color:var(--ember);margin-left:4px}
+.overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,11,14,.72);
+  padding-block:24px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));overflow-y:auto}
+.box{max-width:760px;width:100%;text-align:center;display:flex;flex-direction:column;gap:14px;align-items:center}
+h1{font:700 clamp(44px,9vw,84px)/0.95 var(--display);letter-spacing:.02em;margin:0;text-transform:uppercase;color:var(--ink);text-wrap:balance}
+h1 span{color:var(--ember)}
+h2{font:700 clamp(26px,5vw,38px)/1.05 var(--display);margin:0;text-transform:uppercase;letter-spacing:.03em;text-wrap:balance}
+.eyebrow{font:700 12px var(--display);letter-spacing:.22em;text-transform:uppercase;color:var(--ember)}
+p{margin:0;color:var(--dim);line-height:1.55;max-width:56ch}
+.keys{display:flex;flex-wrap:wrap;gap:8px 18px;justify-content:center;font-size:13px;color:var(--dim)}
+kbd{font:700 11px var(--display);background:#262a31;border:1px solid #3a3f48;border-bottom-width:2px;border-radius:3px;padding:1px 6px;color:var(--ink)}
+.btn{font:700 18px var(--display);letter-spacing:.1em;text-transform:uppercase;background:var(--ember);color:#1a1208;border:0;border-radius:4px;padding:12px 30px;cursor:pointer;margin-top:6px}
+.btn:hover{filter:brightness(1.08)}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:100%}
+@media (max-width:620px){.cards{grid-template-columns:1fr}}
+.card{min-width:0;text-align:left;background:#1b1e24;border:1px solid var(--line);border-top:4px solid var(--c);border-radius:6px;padding:16px 16px 14px;color:var(--ink);cursor:pointer;display:flex;flex-direction:column;gap:8px;font-family:var(--body);transition:transform .12s,border-color .12s}
+.card:hover{transform:translateY(-3px);border-color:var(--c)}
+.card .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.card .rar{font:700 11px var(--display);letter-spacing:.16em;text-transform:uppercase;color:var(--c)}
+.card .key{font:700 11px var(--display);color:var(--dim)}
+.card .nm{font:700 21px/1.1 var(--display);letter-spacing:.02em}
+.card .ds{font-size:14px;color:#c9c3b8;line-height:1.45}
+.card .lv{font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
+.stats{display:grid;grid-template-columns:repeat(4,auto);gap:4px 22px;justify-content:center;font-variant-numeric:tabular-nums}
+@media (max-width:480px){.stats{grid-template-columns:repeat(2,auto)}}
+.stats div{font:700 26px var(--display)}
+.stats small{display:block;font:600 11px var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.qbox{max-width:640px;text-align:left;align-items:stretch}
+.skill{font:700 12px var(--display);letter-spacing:.14em;text-transform:uppercase;color:#c49bff}
+.qtext{font:600 clamp(20px,3.6vw,26px)/1.35 var(--body);text-transform:none;letter-spacing:0;text-wrap:pretty}
+.reward{font-size:13px;color:var(--dim);max-width:none}
+.opts{display:grid;gap:8px}
+.opt{display:flex;gap:12px;align-items:flex-start;text-align:left;font:500 16px/1.4 var(--body);color:var(--ink);background:#1b1e24;border:1px solid var(--line);border-radius:6px;padding:12px 14px;cursor:pointer}
+.opt:hover:not(:disabled){border-color:#a873ff}
+.opt:focus-visible{outline:2px solid #a873ff;outline-offset:2px}
+.opt .k{font:700 12px var(--display);color:var(--dim);border:1px solid #3a3f48;border-radius:3px;padding:1px 6px;flex:none;margin-top:2px}
+.opt.right{border-color:var(--heal);background:#17291f}
+.opt.wrong{border-color:var(--blood);background:#2b171b}
+.opt:disabled{cursor:default}
+.ansrow{display:flex;gap:10px}.ansrow .btn{margin:0}
+#qIn{flex:1;min-width:0;font:600 22px var(--body);color:var(--ink);background:#14161b;border:2px solid #a873ff;border-radius:6px;padding:10px 14px}
+#qIn:focus{outline:2px solid #c49bff}
+.hint{color:#ffd27a;font-size:17px;max-width:none}
+.rule p{font-size:18px}
+.feed[hidden],.ansrow[hidden],.hint[hidden]{display:none!important}
+.feed{display:flex;flex-direction:column;gap:10px}
+.verdict{font:700 18px var(--display);letter-spacing:.02em}
+.verdict.good{color:var(--heal)}.verdict.bad{color:#ff8a8a}
+.rule{background:#1e1a2a;border:1px solid #3b2f57;border-radius:6px;padding:12px 14px}
+.rule span{font:700 11px var(--display);letter-spacing:.16em;text-transform:uppercase;color:#c49bff}
+.rule p{color:var(--ink);margin-top:4px;max-width:none}
+.feed .btn{align-self:flex-start}
+.codex{width:100%;max-width:460px;display:flex;flex-direction:column;gap:4px;font-size:13px;text-align:left}
+.cx-h{color:#c49bff;font-weight:600;margin-top:4px}
+.cx-row{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:3px 0}
+.cx-n{color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){.card,.hp .fill{transition:none}}
+</style>
+
+<div id="game">
+  <canvas id="c" aria-label="Arena"></canvas>
+  <div class="hud" id="hud" hidden>
+    <div class="hp"><div class="bar"><div class="fill" id="hpFill"></div></div><div class="txt" id="hpTxt">100 / 100</div></div>
+    <div class="stat">Wave <b id="wv">1</b></div>
+    <div class="stat">Left <b id="left">0</b></div>
+    <div class="stat">Kills <b id="kills">0</b></div>
+    <button class="pausebtn" id="pauseBtn" type="button">Pause</button>
+  </div>
+  <div class="bag" id="bag"></div>
+
+  <div class="overlay" id="menu">
+    <div class="box">
+      <div class="eyebrow">Arena survival</div>
+      <h1>Ember <span>Pit</span></h1>
+      <p>Monsters pour into the pit in waves. Your bow fires on its own at the closest one. Stay alive, clear the wave, then level up and pick one of three powers. See how deep you can go.</p>
+      <p>No math while you fight. After each wave you <b style="color:#c49bff">level up</b>: crack one question on paper and your new powers roll <b style="color:#c49bff">rarer</b>. 3 right in a row lets you choose from 4.</p>
+      <div class="keys">
+        <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows to move</span>
+        <span>Touch: drag anywhere to move</span>
+        <span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> pick a power</span>
+        <span><kbd>P</kbd> pause</span>
+      </div>
+      <button class="btn" id="startBtn" type="button">Enter the pit</button>
+      <a href="../index.html" style="color:var(--dim)">&larr; Quest Map</a>
+      <p id="bestLine" style="font-size:13px"></p>
+    </div>
+  </div>
+
+  <div class="overlay" id="pick" hidden>
+    <div class="box">
+      <div class="eyebrow" id="pickEyebrow">Wave 1 cleared</div>
+      <h2>Choose a power</h2>
+      <div class="cards" id="cards"></div>
+    </div>
+  </div>
+
+  <div class="overlay" id="quiz" hidden>
+    <div class="box qbox">
+      <div class="eyebrow" id="qEyebrow">Rune Gate</div>
+      <div class="skill" id="qSkill">Commas</div>
+      <h2 class="qtext" id="qText">Question</h2>
+      <p class="reward" id="qReward"></p>
+      <div class="ansrow"><input id="qIn" inputmode="decimal" autocomplete="off" aria-label="Your answer" placeholder="Paper first. Then type the answer"><button class="btn" id="qGo" type="button">Strike</button></div>
+      <p id="qHint" class="hint" hidden></p>
+      <div class="feed" id="qFeed" hidden>
+        <div class="verdict" id="qVerdict"></div>
+        <div class="rule"><span>How it works</span><p id="qRule"></p></div>
+        <button class="btn" id="qNext" type="button">Continue</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="paused" hidden>
+    <div class="box"><h2>Paused</h2><div class="codex" id="prog"></div><button class="btn" id="resumeBtn" type="button">Resume</button></div>
+  </div>
+
+  <div class="overlay" id="over" hidden>
+    <div class="box">
+      <div class="eyebrow">You fell</div>
+      <h2 id="overTitle">Reached wave 1</h2>
+      <div class="stats">
+        <div><small>Wave</small><span id="oWave">1</span></div>
+        <div><small>Kills</small><span id="oKills">0</span></div>
+        <div><small>Time</small><span id="oTime">0:00</span></div>
+        <div><small>Powers</small><span id="oItems">0</span></div>
+      </div>
+      <p id="oBest"></p>
+      <div class="codex" id="codex"></div>
+      <button class="btn" id="againBtn" type="button">Get back up</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const cvs=$('c'),ctx=cvs.getContext('2d');
+const AW=1600,AH=1100;
+const RAR=[{n:'Common',c:'#9fb0c4',w:60},{n:'Rare',c:'#4fc3d9',w:30},{n:'Epic',c:'#d36ae6',w:12}];
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let W=0,H=0,DPR=1,scale=1;
+function resize(){DPR=Math.min(2,window.devicePixelRatio||1);W=cvs.clientWidth;H=cvs.clientHeight;cvs.width=Math.round(W*DPR);cvs.height=Math.round(H*DPR);scale=Math.max(.55,Math.min(1.1,Math.min(W,H)/760));}
+addEventListener('resize',resize);resize();
+
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+
+// ---------- relics ----------
+const ITEMS=[
+ {id:'whet',n:'Whetstone',r:0,max:8,d:'+25% damage on every hit.',a:p=>p.dmg*=1.25},
+ {id:'trig',n:'Hair Trigger',r:0,max:8,d:'+20% fire rate.',a:p=>p.rate*=1.2},
+ {id:'boots',n:'Swift Boots',r:0,max:5,d:'+12% move speed.',a:p=>p.speed*=1.12},
+ {id:'heart',n:'Heart Vessel',r:0,max:10,d:'+25 max HP and heal 25.',a:p=>{p.maxHp+=25;p.hp+=25}},
+ {id:'kit',n:'Field Kit',r:0,max:99,d:'Heal to full right now.',a:p=>p.hp=p.maxHp,ok:p=>p.hp<p.maxHp*.75},
+ {id:'plate',n:'Iron Plate',r:0,max:4,d:'Take 12% less damage.',a:p=>p.armor+=.12},
+ {id:'lens',n:'Hunter Lens',r:0,max:5,d:'+8% chance to crit for double damage.',a:p=>p.crit+=.08},
+ {id:'scope',n:'Long Barrel',r:0,max:3,d:'+25% range and arrow speed.',a:p=>{p.range*=1.25;p.bspd*=1.25}},
+ {id:'moss',n:'Mossheart',r:1,max:5,d:'Regenerate 1.5 HP every second.',a:p=>p.regen+=1.5},
+ {id:'split',n:'Split Shot',r:1,max:4,d:'+1 arrow per volley, fanned out.',a:p=>p.shots+=1},
+ {id:'needle',n:'Needle Tips',r:1,max:4,d:'Arrows pass through 1 more monster.',a:p=>p.pierce+=1},
+ {id:'fang',n:'Vampire Fang',r:1,max:5,d:'Heal 2 HP for every kill.',a:p=>p.leech+=2},
+ {id:'blades',n:'Orbit Blades',r:1,max:5,d:'+1 blade circling you, cutting what it touches.',a:p=>p.blades+=1},
+ {id:'frost',n:'Frost Tips',r:1,max:1,d:'Hits slow monsters by 45% for 1.5s.',a:p=>p.frost=1},
+ {id:'bramble',n:'Bramble Mail',r:1,max:3,d:'Monsters that touch you take 30 damage.',a:p=>p.thorns+=30},
+ {id:'powder',n:'Powder Tips',r:2,max:3,d:'Arrows burst on hit, dealing 50% damage nearby.',a:p=>p.blast+=1},
+ {id:'storm',n:'Storm Core',r:2,max:4,d:'A shock pulse hits everything near you every few seconds.',a:p=>p.nova+=1},
+ {id:'aegis',n:'Aegis Charm',r:2,max:3,d:'A shield blocks one hit, recharging in 12s (2s faster per stack).',a:p=>{p.aegis+=1;p.shield=true}},
+ {id:'aura',n:'Aura Field',r:0,max:8,d:p=>{const L=p.aura+1;return 'A dark field hurts every monster near you. Level '+L+': '+Math.round(auraDps(L,p))+' damage per second, range '+auraR(L)+'.'+(p.aura?' (now '+Math.round(auraDps(p.aura,p))+' dps, range '+auraR(p.aura)+')':'')},a:p=>p.aura+=1},
+];
+const auraR=L=>50+14*L;
+const auraDps=(L,p)=>(4+3*L)*(p.dmg/12);
+
+// ---------- state ----------
+let S, mode='menu', last=performance.now();
+const keys={};
+const joy={id:null,ox:0,oy:0,x:0,y:0,on:false};
+
+function newRun(){
+  S={t:0,wave:0,kills:0,shake:0,banner:0,
+    p:{x:AW/2,y:AH/2,r:15,hp:100,maxHp:100,speed:230,dmg:12,rate:2.6,shots:1,pierce:0,crit:.05,range:430,bspd:560,
+       regen:0,armor:0,leech:0,blades:0,frost:0,thorns:0,blast:0,nova:0,aegis:0,shield:false,aura:0,auraT:0,emp:0,
+       fireT:0,inv:0,aim:0,novaT:0,shieldT:0,bladeA:0,stacks:{},count:0},
+    en:[],ar:[],eb:[],fx:[],txt:[],rings:[],queue:[],spawnT:0,qTotal:0,shrine:null,shrineDone:false,
+    gq:{right:0,wrong:0,streak:0,best:0,by:{}}};
+}
+
+function startWave(){
+  S.wave++;const w=S.wave;
+  const n=14+Math.floor(w*3);const q=[];
+  for(let i=0;i<n;i++){
+    const r=Math.random();let t='grunt';
+    if(w>=2&&r<.28)t='runner';
+    if(w>=3&&r>.78)t='spitter';
+    if(w>=4&&r>.9)t='brute';
+    q.push(t);
+  }
+  if(w%5===0)for(let i=0;i<w/5;i++)q.push('boss');
+  S.queue=q.sort(()=>Math.random()-.5);
+  if(w%5===0){S.queue=S.queue.filter(x=>x!=='boss');for(let i=0;i<w/5;i++)S.queue.splice(Math.floor(S.queue.length*.4),0,'boss');}
+  S.qTotal=S.queue.length;S.shrine=null;S.shrineDone=false;
+  S.spawnT=.6;S.banner=2;
+}
+
+const TYPES={
+ grunt:{hp:22,sp:85,r:14,dmg:10,c:'#e0485a',score:1},
+ runner:{hp:11,sp:165,r:10,dmg:7,c:'#ff8a5c',score:1},
+ brute:{hp:95,sp:52,r:23,dmg:22,c:'#a8344a',score:3},
+ spitter:{hp:20,sp:70,r:13,dmg:9,c:'#b45ad1',score:2},
+ boss:{hp:420,sp:62,r:42,dmg:30,c:'#7d1e33',score:20},
+};
+function spawn(type){
+  const T=TYPES[type],p=S.p,w=S.wave;let x,y;
+  for(let k=0;k<20;k++){x=40+Math.random()*(AW-80);y=40+Math.random()*(AH-80);if(Math.hypot(x-p.x,y-p.y)>380)break;}
+  const hs=1+.1*(w-1)+.008*(w-1)*(w-1), ds=.8+.03*(w-1);
+  S.en.push({type,x,y,r:T.r,hp:T.hp*hs,maxHp:T.hp*hs,sp:T.sp*(1+.015*Math.min(w,30)),dmg:T.dmg*ds,c:T.c,
+    rise:.7,flash:0,slow:0,shootT:1+Math.random()*1.5,hitCd:0,bladeCd:0,ang:0});
+}
+
+// ---------- input ----------
+addEventListener('keydown',e=>{
+  if(mode==='quiz'){if(e.code==='Enter'||e.code==='NumpadEnter'){e.preventDefault();if(e.repeat)return;Q.done?quizNext():submit();}return;}
+  keys[e.code]=true;
+  const num=/^(Digit|Numpad)[1-4]$/.test(e.code)?+e.code.slice(-1)-1:-1;
+  if(mode==='pick'&&num>=0)choose(num);
+  if(e.code==='KeyP'||e.code==='Escape'){if(mode==='play')pause();else if(mode==='paused')resume();}
+  if((e.code==='Enter'||e.code==='Space')&&(mode==='menu'||mode==='over')){e.preventDefault();mode==='menu'?begin():again();}
+  if(e.code.startsWith('Arrow')||e.code==='Space')e.preventDefault();
+});
+addEventListener('keyup',e=>{keys[e.code]=false});
+addEventListener('blur',()=>{for(const k in keys)keys[k]=false;if(mode==='play')pause();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='play')pause();});
+cvs.addEventListener('pointerdown',e=>{if(joy.id!==null)return;joy.id=e.pointerId;joy.ox=joy.x=e.clientX;joy.oy=joy.y=e.clientY;joy.on=true;try{cvs.setPointerCapture(e.pointerId)}catch(_){}});
+cvs.addEventListener('pointermove',e=>{if(e.pointerId===joy.id){joy.x=e.clientX;joy.y=e.clientY;}});
+const endJoy=e=>{if(e.pointerId===joy.id){joy.id=null;joy.on=false;}};
+cvs.addEventListener('pointerup',endJoy);cvs.addEventListener('pointercancel',endJoy);
+
+function moveDir(){
+  let x=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);
+  let y=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0);
+  if(joy.on){const dx=joy.x-joy.ox,dy=joy.y-joy.oy,m=Math.hypot(dx,dy);if(m>6){const k=Math.min(1,m/50);x=dx/m*k;y=dy/m*k;}}
+  const m=Math.hypot(x,y);if(m>1){x/=m;y/=m;}
+  return[x,y];
+}
+
+// ---------- flow ----------
+function show(id,on){$(id).hidden=!on}
+function begin(){newRun();show('menu',0);show('over',0);show('hud',1);renderBag();startWave();mode='play';}
+function again(){const p=S.p;p.maxHp+=20;p.dmg*=1.15;p.hp=p.maxHp;p.inv=2;S.eb=[];S.en=[];S.wave--;show('over',0);show('hud',1);renderBag();startWave();mode='play';last=performance.now();}
+function pause(){renderProg();mode='paused';show('paused',1);}
+function resume(){mode='play';show('paused',0);last=performance.now();}
+$('startBtn').onclick=begin;$('againBtn').onclick=()=>again();
+$('pauseBtn').onclick=()=>{if(mode==='play')pause();else if(mode==='paused')resume();};
+$('resumeBtn').onclick=resume;
+
+let offers=[];
+function rollOffers(boost,count){
+  const p=S.p,W=boost?[25,45,30]:RAR.map(r=>r.w);
+  const pool=ITEMS.filter(it=>(p.stacks[it.id]||0)<it.max&&(!it.ok||it.ok(p)));
+  const out=[];
+  while(out.length<count&&pool.length){
+    const tot=pool.reduce((s,it)=>s+W[it.r],0);let r=Math.random()*tot,i=0;
+    for(;i<pool.length;i++){r-=W[pool[i].r];if(r<=0)break;}
+    out.push(pool.splice(Math.min(i,pool.length-1),1)[0]);
+  }
+  return out;
+}
+function openPick(boost,extra){
+  mode='pick';offers=rollOffers(boost,extra?4:3);
+  $('pickEyebrow').textContent='Wave '+S.wave+' cleared'+(boost?' · rarer powers':'')+(extra?' · streak bonus: 4 choices':'');
+  const wrap=$('cards');wrap.innerHTML='';
+  offers.forEach((it,i)=>{
+    const b=document.createElement('button');b.type='button';b.className='card';b.style.setProperty('--c',RAR[it.r].c);
+    const have=S.p.stacks[it.id]||0;
+    b.innerHTML=`<div class="top"><span class="rar">${RAR[it.r].n}</span><span class="key">${i+1}</span></div><div class="nm">${it.n}</div><div class="ds">${typeof it.d==='function'?it.d(S.p):it.d}</div><div class="lv">${have?'You have '+have+(it.max<99?' of '+it.max:''):'New'}</div>`;
+    b.onclick=()=>choose(i);wrap.appendChild(b);
+  });
+  show('pick',1);
+  setTimeout(()=>{const f=wrap.querySelector('.card');if(f)f.focus({preventScroll:true})},50);
+}
+function choose(i){
+  if(mode!=='pick'||!offers[i])return;
+  const it=offers[i],p=S.p;it.a(p);p.stacks[it.id]=(p.stacks[it.id]||0)+1;p.count++;
+  p.hp=p.maxHp;
+  show('pick',0);renderBag();S.eb=[];startWave();mode='play';last=performance.now();
+}
+function renderBag(){
+  const p=S.p,bag=$('bag');bag.innerHTML='';
+  ITEMS.forEach(it=>{const n=p.stacks[it.id];if(!n||it.id==='kit')return;
+    const c=document.createElement('span');c.className='chip';c.style.setProperty('--c',RAR[it.r].c);
+    c.innerHTML=it.n+(n>1?'<i>x'+n+'</i>':'');bag.appendChild(c);});
+}
+function gameOver(){
+  mode='over';show('hud',0);$('bag').innerHTML='';
+  const best=+(store.get('emberpit.math.best')||0);const isBest=S.wave>best;if(isBest)store.set('emberpit.math.best',S.wave);
+  $('overTitle').textContent='Reached wave '+S.wave;
+  $('oWave').textContent=S.wave;$('oKills').textContent=S.kills;$('oItems').textContent=S.p.count;
+  const s=Math.floor(S.t);$('oTime').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+  $('oBest').textContent=isBest?'New best run.':'Best run: wave '+best+'.';
+  renderCodex();
+  show('over',1);
+}
+(function(){const b=+(store.get('emberpit.math.best')||0);if(b)$('bestLine').textContent='Best run: wave '+b;})();
+
+// ---------- math level-ups ----------
+// Dec 20 set. k: main (hard) | s: one step back | t: same idea, new numbers. x = expression used only by the checker.
+const IT=[
+{n:'Catch the slip',k:{q:'Sam starts 7,332 ÷ 26. He says 26 goes into 73 two times, then writes 73 − 52 = 31. But 31 is bigger than 26! Fix his mistake. What is 7,332 ÷ 26?',a:'282',x:'7332/26',w:'73 − 52 = <b>21</b>, not 31. Then 213 ÷ 26 = 8 (208), left 5. Then 52 ÷ 26 = 2. Answer <b>282</b>.',h:'Redo only the subtraction: 73 − 52. The leftover must be smaller than 26.',m:[]},
+ s:{q:'43 − 28 = ?  Careful: you need to borrow.',a:'15',x:'43-28',w:'13 − 8 = 5 and 3 − 2 = 1, so <b>15</b>. Check: 15 + 28 = 43.',h:'You cannot do 3 − 8. Borrow a ten.',m:[['25','You borrowed, but the 4 is now a 3.']]},
+ t:{q:'Ana starts 8,568 ÷ 36. She writes 85 − 72 = 23 and gets stuck. Fix it. What is 8,568 ÷ 36?',a:'238',x:'8568/36',w:'85 − 72 = <b>13</b>. Then 136 ÷ 36 = 3 (108), left 28. Then 288 ÷ 36 = 8. Answer <b>238</b>.',h:'Check 85 − 72 first.',m:[]}},
+{n:'Rope left over',k:{q:'A rope is 7.3 m long. You cut as many 0.45 m pieces as you can. How many METERS of rope are left over?',a:'0.1',x:'7.3-16*0.45',w:'730 ÷ 45 = 16 full pieces. 16 × 0.45 = 7.2 m used. 7.3 − 7.2 = <b>0.1</b> m left.',h:'Two steps: how many full pieces? Then how much rope did they use?',m:[['16','That is the number of pieces. How much rope is left?'],['10','10 is the leftover after you moved the points. What is it in real meters?']]},
+ s:{q:'A rope is 7.5 m long. You cut 6 pieces of 1.2 m each. How many meters are left?',a:'0.3',x:'7.5-6*1.2',w:'6 × 1.2 = 7.2. Then 7.5 − 7.2 = <b>0.3</b>.',h:'First find how much rope the 6 pieces use.',m:[['7.2','That is the rope used. How much is left?']]},
+ t:{q:'A ribbon is 9.2 m long. You cut as many 0.35 m pieces as you can. How many METERS are left over?',a:'0.1',x:'9.2-26*0.35',w:'920 ÷ 35 = 26 full pieces. 26 × 0.35 = 9.1 m used. 9.2 − 9.1 = <b>0.1</b> m left.',h:'How many full pieces? How much ribbon do they use?',m:[['26','That is the number of pieces. How much is left?'],['10','That is the leftover after moving the points. What is it in real meters?']]}},
+{n:'Mystery divisor',k:{q:'8.4 ÷ n = 0.35. What is n?',a:'24',x:'8.4/0.35',w:'If 8.4 ÷ n = 0.35, then n = 8.4 ÷ 0.35. Move both points 2 places: 840 ÷ 35 = <b>24</b>.',h:'Try it with easy numbers: 12 ÷ n = 3. How do you find n?',m:[['2.94','You multiplied. With 12 ÷ n = 3, do you find n by 12 × 3?'],['2.4','Right digits. Did both points move 2 places?'],['240','Right digits. Did both points move 2 places?']]},
+ s:{q:'48 ÷ n = 6. What is n?',a:'8',x:'48/6',w:'n = 48 ÷ 6 = <b>8</b>. To find the number you divided by, divide again.',h:'48 shared into how many groups gives 6?',m:[]},
+ t:{q:'7.8 ÷ n = 0.65. What is n?',a:'12',x:'7.8/0.65',w:'n = 7.8 ÷ 0.65. Move both points 2 places: 780 ÷ 65 = <b>12</b>.',h:'Same as 12 ÷ n = 3. Divide to find n.',m:[['5.07','You multiplied. Divide to find n.'],['1.2','Right digits. Did both points move 2 places?']]}},
+{n:'Biggest remainder',k:{q:'A number ÷ 36 = 14 with a remainder. What is the BIGGEST the number could be?',a:'539',x:'36*14+35',w:'The remainder must be smaller than 36, so the biggest is 35. 14 × 36 = 504. 504 + 35 = <b>539</b>.',h:'What is the biggest remainder you can have when you divide by 36?',m:[['504','That has no remainder at all. Can you go bigger?'],['540','540 ÷ 36 is exactly 15. One too many.']]},
+ s:{q:'You divide by 8. What is the biggest remainder you can get?',a:'7',x:'8-1',w:'With 8 left you could make one more group. So the biggest is <b>7</b>.',h:'If 8 were left over, could you make one more group?',m:[['8','With 8 left, could you make one more group?'],['9','With 9 left, could you make one more group?']]},
+ t:{q:'A number ÷ 45 = 12 with a remainder. What is the BIGGEST the number could be?',a:'584',x:'45*12+44',w:'Biggest remainder: 44. 12 × 45 = 540. 540 + 44 = <b>584</b>.',h:'What is the biggest remainder when you divide by 45?',m:[['540','That has no remainder. Can you go bigger?'],['585','585 ÷ 45 is exactly 13. One too many.']]}},
+{n:'Robot speed',k:{q:'A robot rolls 0.36 m in 0.8 seconds. At the same speed, how many meters does it roll in 5 seconds?',a:'2.25',x:'0.36/0.8*5',w:'In 1 second: 0.36 ÷ 0.8 = 3.6 ÷ 8 = 0.45 m. In 5 seconds: 0.45 × 5 = <b>2.25</b> m.',h:'First find how far it goes in ONE second.',m:[['0.45','That is 1 second. The question asks about 5.'],['1.8','You skipped a step. 0.36 m took 0.8 of a second, not 1 second.']]},
+ s:{q:'A robot rolls 2.4 m in 0.6 seconds. How many meters does it roll in 1 second?',a:'4',x:'2.4/0.6',w:'2.4 ÷ 0.6 = 24 ÷ 6 = <b>4</b> m.',h:'1 second is longer than 0.6, so it goes farther than 2.4 m.',m:[['1.44','You multiplied. In 1 second it must go farther than 2.4 m.']]},
+ t:{q:'A drone flies 0.54 km in 0.9 minutes. At the same speed, how many km does it fly in 7 minutes?',a:'4.2',x:'0.54/0.9*7',w:'In 1 minute: 0.54 ÷ 0.9 = 5.4 ÷ 9 = 0.6 km. In 7 minutes: 0.6 × 7 = <b>4.2</b> km.',h:'First find ONE minute.',m:[['0.6','That is 1 minute. The question asks about 7.'],['3.78','0.54 km took 0.9 of a minute, not 1 minute.']]}},
+{n:'Strange divisor',k:{q:'15.6 ÷ n gives an answer 100 TIMES BIGGER than 15.6. What is n?',a:'0.01',x:'15.6/(15.6*100)',w:'100 times bigger is 1,560. 15.6 ÷ <b>0.01</b> = 1,560, because one hundred pieces of 0.01 fit in every 1.',h:'Dividing by a number smaller than 1 makes the answer bigger. How small must n be?',m:[['100','15.6 ÷ 100 = 0.156. That got smaller.'],['0.1','That makes it 10 times bigger. Not enough yet.'],['1560','That is the answer to the division. What is n?']]},
+ s:{q:'How many pieces of 0.1 fit into 3?',a:'30',x:'3/0.1',w:'Ten pieces of 0.1 fit in 1, so 30 fit in 3. 3 ÷ 0.1 = <b>30</b>.',h:'How many 0.1s fit into 1?',m:[['0.3','Is there more than one small piece inside 3?']]},
+ t:{q:'4.2 ÷ n gives an answer 1,000 TIMES BIGGER than 4.2. What is n?',a:'0.001',x:'4.2/(4.2*1000)',w:'4.2 ÷ <b>0.001</b> = 4,200. One thousand pieces of 0.001 fit in every 1.',h:'How many times does n fit into 1?',m:[['1000','That makes it 1,000 times smaller.'],['0.01','That makes it only 100 times bigger.']]}},
+{n:'Pizza bill',k:{q:'6 friends share a $52.50 pizza bill equally. Then each one adds a $1.75 tip. How many dollars does EACH friend pay?',a:'10.50',x:'52.5/6+1.75',w:'$52.50 ÷ 6 = $8.75. Then $8.75 + $1.75 = <b>$10.50</b>.',h:'Share first. Then add the tip.',m:[['8.75','That is the share. What about the tip?'],['9.04','Each friend adds the whole $1.75. Do not share the tip.']]},
+ s:{q:'$25.80 is shared equally by 6 friends. How many dollars does each pay?',a:'4.30',x:'25.8/6',w:'25 ÷ 6 = 4, left 1. Then 18 ÷ 6 = 3, then 0. <b>$4.30</b>.',h:'The point goes straight up.',m:[]},
+ t:{q:'8 friends share a $70.80 bill equally. Then each one adds a $2.15 tip. How many dollars does EACH friend pay?',a:'11',x:'70.8/8+2.15',w:'$70.80 ÷ 8 = $8.85. Then $8.85 + $2.15 = <b>$11.00</b>.',h:'Share first. Then add the tip.',m:[['8.85','That is the share. What about the tip?']]}},
+{n:'Broken digit',k:{q:'One digit is smudged: 3.▢ × 0.6 = 2.22. What is the missing digit?',a:'7',x:'(2.22/0.6-3)*10',w:'2.22 ÷ 0.6 = 22.2 ÷ 6 = 3.7. The missing digit is <b>7</b>.',h:'Undo the multiplication. What is 2.22 ÷ 0.6?',m:[['3.7','Yes, that is the whole number. Which digit was smudged?']]},
+ s:{q:'n × 4 = 9.2. What is n?',a:'2.3',x:'9.2/4',w:'9.2 ÷ 4 = <b>2.3</b>. Division undoes multiplication.',h:'Undo × 4.',m:[['36.8','You multiplied. Undo × 4 by dividing.']]},
+ t:{q:'One digit is smudged: 4.▢ × 0.7 = 3.22. What is the missing digit?',a:'6',x:'(3.22/0.7-4)*10',w:'3.22 ÷ 0.7 = 32.2 ÷ 7 = 4.6. The missing digit is <b>6</b>.',h:'What is 3.22 ÷ 0.7?',m:[['4.6','Yes, that is the whole number. Which digit was smudged?']]}},
+{n:'Two gardens',k:{q:'Garden A is 6.5 m by 4.2 m. Garden B is 5.4 m by 5.1 m. How many square meters BIGGER is the bigger garden?',a:'0.24',x:'5.4*5.1-6.5*4.2',w:'A: 6.5 × 4.2 = 27.30. B: 5.4 × 5.1 = 27.54. 27.54 − 27.30 = <b>0.24</b>.',h:'Find both areas. Then subtract.',m:[['27.54','That is garden B. How much bigger is it?'],['27.3','That is garden A. How much bigger is the other one?'],['24','Check the point. Both areas are about 27.']]},
+ s:{q:'A garden is 3.5 m by 2.4 m. What is its area in square meters?',a:'8.4',x:'3.5*2.4',w:'35 × 24 = 840. Two decimal places: 8.40 = <b>8.4</b>.',h:'About 4 × 2 = 8. Multiply 35 × 24, then place the point.',m:[['84','Is it really that big? About 4 × 2.'],['6.2','Multiply every part by every part, not just 3 × 2 and 5 × 4.']]},
+ t:{q:'Rug A is 7.5 m by 3.2 m. Rug B is 4.9 m by 4.8 m. How many square meters BIGGER is the bigger rug?',a:'0.48',x:'7.5*3.2-4.9*4.8',w:'A: 7.5 × 3.2 = 24.00. B: 4.9 × 4.8 = 23.52. 24.00 − 23.52 = <b>0.48</b>.',h:'Find both areas. Then subtract.',m:[['24','That is rug A. How much bigger is it?'],['23.52','That is rug B. How much bigger is the other one?']]}},
+{n:'Race finish',k:{q:'Leo finishes a race in 12.07 seconds. Mia is 0.385 seconds FASTER. What is her time in seconds?',a:'11.685',x:'12.07-0.385',w:'Faster means less time. 12.070 − 0.385 = <b>11.685</b>.',h:'Faster means LESS time. Write 12.07 as 12.070 first.',m:[['12.455','You added. Does a faster runner take more time?'],['11.785','One borrow went wrong. Check by adding 0.385 back.'],['11.695','Write 12.070. The last column is 0 − 5, so you must borrow.']]},
+ s:{q:'5.2 − 0.75 = ?',a:'4.45',x:'5.2-0.75',w:'5.20 − 0.75 = <b>4.45</b>.',h:'Write 5.2 as 5.20 and line up the points.',m:[['4.55','Write 5.20. The last column is 0 − 5, so borrow.']]},
+ t:{q:'Zoe swims a lap in 30.04 seconds. Max is 0.268 seconds FASTER. What is his time in seconds?',a:'29.772',x:'30.04-0.268',w:'30.040 − 0.268 = <b>29.772</b>.',h:'Write 30.04 as 30.040.',m:[['30.308','You added. Does a faster swimmer take more time?']]}},
+{n:'Power mix',k:{q:'0.52 × 10³ + 340 ÷ 10² = ?',a:'523.4',x:'0.52*1000+340/100',w:'0.52 × 1,000 = 520. 340 ÷ 100 = 3.4. 520 + 3.4 = <b>523.4</b>.',h:'Do the × part and the ÷ part first. Add last.',m:[['55.4','10³ is 1,000. Move 3 places.'],['554','Check 340 ÷ 100.'],['8.6','You added before you divided.']]},
+ s:{q:'0.47 × 10³ = ?',a:'470',x:'0.47*1000',w:'10³ = 1,000. Move the point 3 places right: <b>470</b>.',h:'10³ is 10 × 10 × 10.',m:[['47','That is × 100.'],['14.1','10³ does not mean 10 × 3.']]},
+ t:{q:'0.68 × 10³ + 250 ÷ 10² = ?',a:'682.5',x:'0.68*1000+250/100',w:'0.68 × 1,000 = 680. 250 ÷ 100 = 2.5. 680 + 2.5 = <b>682.5</b>.',h:'× and ÷ first. Add last.',m:[['70.5','10³ is 1,000. Move 3 places.']]}},
+{n:'Stack of coins',k:{q:'A stack of coins is 4.2 cm tall. Each coin is 0.15 cm thick and worth $0.25. How many dollars is the stack worth?',a:'7',x:'4.2/0.15*0.25',w:'Coins: 4.2 ÷ 0.15 = 420 ÷ 15 = 28. Money: 28 × $0.25 = <b>$7</b>.',h:'First: how many coins are in the stack?',m:[['28','That is the number of coins. What are they worth?'],['0.70','Check the number of coins: both points move 2 places.']]},
+ s:{q:'A stack of books is 3.6 cm tall. Each book is 0.4 cm thick. How many books are there?',a:'9',x:'3.6/0.4',w:'3.6 ÷ 0.4 = 36 ÷ 4 = <b>9</b>.',h:'How many 0.4s fit into 3.6?',m:[['0.9','Can there be less than 1 book in the stack?']]},
+ t:{q:'A stack of tokens is 5.4 cm tall. Each token is 0.12 cm thick and worth $0.20. How many dollars is the stack worth?',a:'9',x:'5.4/0.12*0.20',w:'Tokens: 5.4 ÷ 0.12 = 540 ÷ 12 = 45. Money: 45 × $0.20 = <b>$9</b>.',h:'First: how many tokens?',m:[['45','That is the number of tokens. What are they worth?']]}}
+];
+
+const KEY='emberpit.math.1220';
+// r[i] = result per question: first try of the main question, then whether its twin was answered alone
+let G=(()=>{try{const o=JSON.parse(store.get(KEY)||'null');if(o&&o.r)return o;}catch(e){}return{n:0,next:0,due:[],r:{}};})();
+const saveG=()=>store.set(KEY,JSON.stringify(G));
+// New question each level; a miss returns one step easier two levels later, then at full strength.
+function pickItem(){
+  const d=G.due.filter(x=>x.at<=G.n).sort((a,b)=>a.at-b.at)[0]||(G.next>=IT.length?G.due.slice().sort((a,b)=>a.at-b.at)[0]:null);
+  if(d)return{i:d.i,v:d.v,from:d};
+  return G.next<IT.length?{i:G.next,v:'k',from:null}:null;
+}
+let Q={};
+const clean=v=>v.replace(/[$,\s]/g,'');
+const isNum=v=>/^(\d+\.?\d*|\.\d+)$/.test(v);
+const same=(a,b)=>Math.abs(+a-+b)<1e-9;
+function openQuiz(){
+  const pk=pickItem();for(const k in keys)keys[k]=false;joy.on=false;joy.id=null;
+  if(!pk){openPick(true,true);return;}
+  mode='quiz';const it=IT[pk.i];
+  Q={...pk,it:it[pk.v],name:it.n,tries:0,done:false,ok:false,t0:performance.now()};
+  $('qEyebrow').textContent='Level up · wave '+S.wave+' cleared';
+  $('qSkill').textContent=it.n+(pk.v==='s'?' · one step back':pk.v==='t'?' · rematch':'')+'   ('+Math.min(G.next+(pk.v==='k'?1:0),IT.length)+' of '+IT.length+')';
+  $('qText').textContent=Q.it.q;
+  $('qReward').textContent='Right on the first try: rarer powers. 3 in a row: choose from 4. Streak: '+S.gq.streak;
+  $('qIn').value='';$('qIn').disabled=false;$('qHint').hidden=true;$('qFeed').hidden=true;document.querySelector('.ansrow').hidden=false;
+  show('quiz',1);setTimeout(()=>$('qIn').focus({preventScroll:true}),50);
+}
+function hint(t){$('qHint').textContent=t;$('qHint').hidden=false;$('qIn').select();}
+function submit(){
+  if(mode!=='quiz'||Q.done)return;
+  const v=clean($('qIn').value);if(!isNum(v)){hint('Type a number.');return;}
+  if(same(v,Q.it.a)){finish(true);return;}
+  // a wrong answer in the first 10 seconds is a guess: not counted, but it does not move him on either
+  if(performance.now()-Q.t0<10000){hint('That was fast! Work it out on paper first.');return;}
+  Q.tries++;
+  if(Q.tries<2){const m=Q.it.m.find(x=>same(x[0],v));hint(m?m[1]:Q.it.h);return;}
+  finish(false);
+}
+function finish(right){
+  Q.done=true;Q.ok=right&&Q.tries===0;const i=Q.i,r=G.r[i]||(G.r[i]={});
+  if(Q.from)G.due=G.due.filter(x=>x!==Q.from);else G.next++;
+  G.n++;
+  if(Q.v==='k')r.k=Q.ok?1:right?.5:0;
+  if(Q.v==='t')r.t=Q.ok?1:right?.5:0;
+  if(Q.v==='k'&&!Q.ok)G.due.push({i,v:right?'t':'s',at:G.n+1});
+  if(Q.v==='s')G.due.push({i,v:'t',at:G.n+1});
+  saveG();
+  if(Q.ok){S.gq.right++;S.gq.streak++;S.gq.best=Math.max(S.gq.best,S.gq.streak);}else{S.gq.wrong++;S.gq.streak=0;}
+  $('qIn').disabled=true;$('qHint').hidden=true;document.querySelector('.ansrow').hidden=true;
+  $('qVerdict').textContent=Q.ok?'Cracked it! Rarer powers unlocked.':right?'You fixed it! You will see one like this again.':'This one comes back. Read how it works:';
+  $('qVerdict').className='verdict '+(right?'good':'bad');
+  $('qRule').innerHTML=Q.it.w;$('qFeed').hidden=false;$('qIn').blur();
+}
+function quizNext(){if(mode!=='quiz'||!Q.done)return;show('quiz',0);openPick(Q.ok,Q.ok&&S.gq.streak>=3);}
+function progTo(el){el.innerHTML='';
+  const add=(a,b,c)=>{const d=document.createElement('div');d.className=c;const x=document.createElement('span');x.textContent=a;d.appendChild(x);if(b){const y=document.createElement('span');y.className='cx-n';y.textContent=b;d.appendChild(y);}el.appendChild(d);};
+  const w=v=>v===1?'first try':v===.5?'after a hint':v===0?'missed':'';
+  add('Questions met: '+G.next+' of '+IT.length,'','cx-h');
+  IT.forEach((it,i)=>{const r=G.r[i];if(r)add(it.n,w(r.k)+(r.t!==undefined?' · rematch: '+w(r.t):r.k<1?' · rematch to come':''),'cx-row');});
+}
+function renderProg(){progTo($('prog'));}
+function renderCodex(){progTo($('codex'));}
+$('qNext').onclick=quizNext;$('qGo').onclick=submit;
+
+// ---------- combat ----------
+function hit(e,d,crit,fromArrow,quiet){
+  if(e.dead)return;
+  e.hp-=d;e.flash=.08;
+  if(S.p.frost&&fromArrow)e.slow=1.5;
+  if(!quiet)S.txt.push({x:e.x+(Math.random()*10-5),y:e.y-e.r,v:Math.round(d),t:.7,crit});
+  if(e.hp<=0)kill(e);
+}
+function kill(e){
+  e.dead=true;S.kills++;
+  if(S.p.leech)S.p.hp=Math.min(S.p.maxHp,S.p.hp+S.p.leech);
+  burst(e.x,e.y,e.c,e.type==='boss'?40:10,e.type==='boss'?260:160);
+  if(e.type==='boss')S.shake=.5;
+}
+function burst(x,y,c,n,sp){if(reduceMotion)n=Math.ceil(n/3);for(let i=0;i<n;i++){const a=Math.random()*6.283,v=sp*(.3+Math.random()*.7);S.fx.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:.4+Math.random()*.3,c,s:2+Math.random()*3});}}
+function hurt(d,src){
+  const p=S.p;if(p.inv>0)return;
+  if(p.shield){p.shield=false;p.shieldT=0;p.inv=.5;S.rings.push({x:p.x,y:p.y,r:p.r,max:60,t:.35,c:'#4fc3d9'});return;}
+  d*=1-Math.min(.6,p.armor);p.hp-=d;p.inv=.6;S.shake=Math.max(S.shake,.25);
+  burst(p.x,p.y,'#ece6da',8,140);
+  if(src&&p.thorns)hit(src,p.thorns,false,false);
+  if(p.hp<=0){p.hp=0;gameOver();}
+}
+
+function update(dt){
+  const p=S.p;S.t+=dt;
+  // move
+  const [mx,my]=moveDir();
+  p.x=Math.max(p.r,Math.min(AW-p.r,p.x+mx*p.speed*dt));
+  p.y=Math.max(p.r,Math.min(AH-p.r,p.y+my*p.speed*dt));
+  p.inv=Math.max(0,p.inv-dt);
+  if(p.regen)p.hp=Math.min(p.maxHp,p.hp+p.regen*dt);
+  if(p.aegis&&!p.shield){p.shieldT+=dt;if(p.shieldT>=14-2*p.aegis){p.shield=true;p.shieldT=0;}}
+  p.emp=Math.max(0,p.emp-dt);
+  const D=p.dmg*(p.emp>0?1.5:1);
+
+
+  // aura field
+  if(p.aura){p.auraT+=dt;if(p.auraT>=.25){const R=auraR(p.aura)*(p.emp>0?1.4:1),dmg=auraDps(p.aura,p)*(p.emp>0?1.5:1)*p.auraT;p.auraT=0;
+    for(const e of S.en)if(!e.dead&&e.rise<=0&&Math.hypot(e.x-p.x,e.y-p.y)<R+e.r)hit(e,dmg,false,false,true);}}
+
+  // spawn
+  if(S.queue.length){S.spawnT-=dt;if(S.spawnT<=0){spawn(S.queue.shift());if(S.queue.length&&Math.random()<Math.min(.5,S.wave*.04))spawn(S.queue.shift());S.spawnT=Math.max(.18,.85-S.wave*.04);}}
+
+  // auto fire at nearest
+  let tgt=null,bd=p.range;
+  for(const e of S.en){if(e.rise>0||e.dead)continue;const d=Math.hypot(e.x-p.x,e.y-p.y)-e.r;if(d<bd){bd=d;tgt=e;}}
+  p.fireT-=dt;
+  if(tgt){p.aim=Math.atan2(tgt.y-p.y,tgt.x-p.x);
+    if(p.fireT<=0){p.fireT=1/p.rate;
+      for(let i=0;i<p.shots;i++){const a=p.aim+(i-(p.shots-1)/2)*.15;const crit=Math.random()<p.crit;
+        S.ar.push({x:p.x+Math.cos(a)*p.r,y:p.y+Math.sin(a)*p.r,vx:Math.cos(a)*p.bspd,vy:Math.sin(a)*p.bspd,a,dmg:D*(crit?2:1),crit,pierce:p.pierce,life:p.range/p.bspd+.05,hits:new Set()});}}
+  }
+
+  // arrows
+  for(const b of S.ar){b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;
+    for(const e of S.en){if(e.dead||e.rise>0||b.hits.has(e))continue;
+      if(Math.hypot(e.x-b.x,e.y-b.y)<e.r+4){b.hits.add(e);hit(e,b.dmg,b.crit,true);
+        if(p.blast){const R=45+20*p.blast;S.rings.push({x:b.x,y:b.y,r:6,max:R,t:.25,c:'#f2a33a'});
+          for(const o of S.en)if(o!==e&&!o.dead&&o.rise<=0&&Math.hypot(o.x-b.x,o.y-b.y)<R+o.r)hit(o,b.dmg*.5,false,false);}
+        if(b.pierce--<=0){b.life=0;break;}}}}
+  S.ar=S.ar.filter(b=>b.life>0&&b.x>-20&&b.y>-20&&b.x<AW+20&&b.y<AH+20);
+
+  // blades
+  if(p.blades){p.bladeA+=dt*3.4;const R=62+p.blades*4;
+    for(let i=0;i<p.blades;i++){const a=p.bladeA+i*6.283/p.blades,bx=p.x+Math.cos(a)*R,by=p.y+Math.sin(a)*R;
+      for(const e of S.en){if(e.dead||e.rise>0||e.bladeCd>0)continue;if(Math.hypot(e.x-bx,e.y-by)<e.r+10){e.bladeCd=.35;hit(e,D*.7,false,false);}}}}
+
+  // nova
+  if(p.nova){p.novaT+=dt;const iv=Math.max(1.4,4-.6*(p.nova-1));
+    if(p.novaT>=iv){p.novaT=0;const R=130+25*(p.nova-1);S.rings.push({x:p.x,y:p.y,r:p.r,max:R,t:.4,c:'#8fd3ff'});
+      for(const e of S.en)if(!e.dead&&e.rise<=0&&Math.hypot(e.x-p.x,e.y-p.y)<R+e.r)hit(e,D*2,false,false);}}
+
+  // enemies
+  for(const e of S.en){if(e.dead)continue;
+    e.flash=Math.max(0,e.flash-dt);e.bladeCd-=dt;e.hitCd-=dt;
+    if(e.rise>0){e.rise-=dt;continue;}
+    const sp=e.sp*(e.slow>0?.55:1);e.slow-=dt;
+    const dx=p.x-e.x,dy=p.y-e.y,d=Math.hypot(dx,dy)||1;
+    let ux=dx/d,uy=dy/d;
+    if(e.type==='spitter'){ if(d<230){ux=-ux;uy=-uy;} else if(d<300){ux=-uy*.6;uy=ux*.6;} }
+    e.x+=ux*sp*dt;e.y+=uy*sp*dt;e.ang=Math.atan2(dy,dx);
+    if(e.type==='spitter'||e.type==='boss'){e.shootT-=dt;
+      if(e.shootT<=0){
+        if(e.type==='spitter'){e.shootT=2.2;const a=Math.atan2(dy,dx);S.eb.push({x:e.x,y:e.y,vx:Math.cos(a)*240,vy:Math.sin(a)*240,dmg:e.dmg,life:3,r:6});}
+        else{e.shootT=2.6;const n=14,o=Math.random();for(let i=0;i<n;i++){const a=o+i*6.283/n;S.eb.push({x:e.x,y:e.y,vx:Math.cos(a)*200,vy:Math.sin(a)*200,dmg:e.dmg*.5,life:4,r:7});}}
+      }}
+    if(d<e.r+p.r&&e.hitCd<=0){e.hitCd=.5;hurt(e.dmg,e);if(mode!=='play')return;}
+    e.x=Math.max(e.r,Math.min(AW-e.r,e.x));e.y=Math.max(e.r,Math.min(AH-e.r,e.y));
+  }
+  // separation
+  const L=S.en;for(let i=0;i<L.length;i++){const a=L[i];if(a.dead)continue;for(let j=i+1;j<L.length;j++){const b=L[j];if(b.dead)continue;
+    const dx=b.x-a.x,dy=b.y-a.y,m=a.r+b.r,d2=dx*dx+dy*dy;if(d2<m*m&&d2>.01){const d=Math.sqrt(d2),push=(m-d)/2,nx=dx/d,ny=dy/d;
+      const wa=a.type==='boss'?.1:1,wb=b.type==='boss'?.1:1;a.x-=nx*push*wa;a.y-=ny*push*wa;b.x+=nx*push*wb;b.y+=ny*push*wb;}}}
+  S.en=S.en.filter(e=>!e.dead);
+
+  // enemy bullets
+  for(const b of S.eb){b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;if(Math.hypot(b.x-p.x,b.y-p.y)<b.r+p.r-3){b.life=0;hurt(b.dmg,null);if(mode!=='play')return;}}
+  S.eb=S.eb.filter(b=>b.life>0);
+
+  for(const f of S.fx){f.x+=f.vx*dt;f.y+=f.vy*dt;f.vx*=.92;f.vy*=.92;f.t-=dt;}S.fx=S.fx.filter(f=>f.t>0);
+  for(const t of S.txt){t.y-=40*dt;t.t-=dt;}S.txt=S.txt.filter(t=>t.t>0);
+  for(const r of S.rings)r.t-=dt;S.rings=S.rings.filter(r=>r.t>0);
+  S.shake=Math.max(0,S.shake-dt);S.banner=Math.max(0,S.banner-dt);
+
+  if(mode==='play'&&!S.queue.length&&!S.en.length){S.shrine=null;openQuiz();}
+}
+
+// ---------- draw ----------
+function draw(){
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  ctx.fillStyle='#121418';ctx.fillRect(0,0,W,H);
+  const p=S?S.p:{x:AW/2,y:AH/2};
+  const vw=W/scale,vh=H/scale;
+  let cx=Math.max(vw/2-60,Math.min(AW-vw/2+60,p.x)),cy=Math.max(vh/2-60,Math.min(AH-vh/2+60,p.y));
+  if(vw>AW+120)cx=AW/2;if(vh>AH+120)cy=AH/2;
+  let sx=0,sy=0;if(S&&S.shake>0&&!reduceMotion){sx=(Math.random()-.5)*16*S.shake;sy=(Math.random()-.5)*16*S.shake;}
+  ctx.translate(W/2+sx,H/2+sy);ctx.scale(scale,scale);ctx.translate(-cx,-cy);
+  // floor
+  ctx.fillStyle='#1c1f25';ctx.fillRect(0,0,AW,AH);
+  ctx.strokeStyle='#23272e';ctx.lineWidth=1;ctx.beginPath();
+  for(let x=0;x<=AW;x+=80){ctx.moveTo(x,0);ctx.lineTo(x,AH);}for(let y=0;y<=AH;y+=80){ctx.moveTo(0,y);ctx.lineTo(AW,y);}ctx.stroke();
+  // scorch marks
+  ctx.fillStyle='rgba(242,163,58,.05)';ctx.beginPath();ctx.arc(AW/2,AH/2,240,0,6.283);ctx.fill();
+  ctx.strokeStyle='#3a2f24';ctx.lineWidth=10;ctx.strokeRect(-5,-5,AW+10,AH+10);
+  ctx.strokeStyle='#f2a33a';ctx.globalAlpha=.35;ctx.lineWidth=2;ctx.strokeRect(0,0,AW,AH);ctx.globalAlpha=1;
+  if(!S){ctx.setTransform(1,0,0,1,0,0);return;}
+
+  // rings
+  for(const r of S.rings){const k=1-r.t/(r.t+.0001);const prog=1-r.t/.4;ctx.strokeStyle=r.c;ctx.globalAlpha=Math.max(0,r.t*2.5);ctx.lineWidth=3;
+    ctx.beginPath();ctx.arc(r.x,r.y,r.r+(r.max-r.r)*Math.min(1,Math.max(0,prog)),0,6.283);ctx.stroke();}
+  ctx.globalAlpha=1;
+
+  // aura field
+  {const P=S.p;if(P.aura){const R=auraR(P.aura)*(P.emp>0?1.4:1),pulse=reduceMotion?0:Math.sin(S.t*4)*3;
+    const g=ctx.createRadialGradient(P.x,P.y,P.r,P.x,P.y,R+pulse);
+    g.addColorStop(0,'rgba(140,70,255,0.05)');g.addColorStop(.75,'rgba(140,70,255,0.16)');g.addColorStop(1,'rgba(168,115,255,0.32)');
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(P.x,P.y,R+pulse,0,6.283);ctx.fill();
+    ctx.strokeStyle='rgba(190,150,255,.55)';ctx.lineWidth=1.5;ctx.setLineDash([6,8]);ctx.lineDashOffset=-S.t*20;
+    ctx.beginPath();ctx.arc(P.x,P.y,R+pulse,0,6.283);ctx.stroke();ctx.setLineDash([]);}}
+
+  // rune shrine
+  if(S.shrine){const s=S.shrine,b=reduceMotion?0:Math.sin(s.t*3)*4;
+    ctx.fillStyle='rgba(168,115,255,.18)';ctx.beginPath();ctx.arc(s.x,s.y,34+b,0,6.283);ctx.fill();
+    ctx.fillStyle='#2a1f3d';ctx.strokeStyle='#a873ff';ctx.lineWidth=3;ctx.beginPath();
+    ctx.moveTo(s.x,s.y-26-b);ctx.lineTo(s.x+18,s.y);ctx.lineTo(s.x,s.y+26+b);ctx.lineTo(s.x-18,s.y);ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.fillStyle='#e9dcff';ctx.font='700 20px "Chakra Petch",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('?',s.x,s.y+1);ctx.textBaseline='alphabetic';}
+
+  // enemies
+  for(const e of S.en){
+    if(e.rise>0){ctx.strokeStyle=e.c;ctx.globalAlpha=.6;ctx.setLineDash([5,5]);ctx.lineWidth=2;ctx.beginPath();ctx.arc(e.x,e.y,e.r*(1.6-e.rise*.8),0,6.283);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;continue;}
+    ctx.save();ctx.translate(e.x,e.y);ctx.rotate(e.ang);
+    ctx.fillStyle=e.flash>0?'#ffffff':(e.slow>0?'#7fb6d6':e.c);ctx.strokeStyle='rgba(0,0,0,.45)';ctx.lineWidth=2;
+    ctx.beginPath();const r=e.r;
+    if(e.type==='runner'){ctx.moveTo(r*1.3,0);ctx.lineTo(-r,r*.9);ctx.lineTo(-r*.5,0);ctx.lineTo(-r,-r*.9);ctx.closePath();}
+    else if(e.type==='brute'){ctx.roundRect?ctx.roundRect(-r,-r,r*2,r*2,6):ctx.rect(-r,-r,r*2,r*2);}
+    else if(e.type==='spitter'){ctx.moveTo(r*1.2,0);ctx.lineTo(0,r);ctx.lineTo(-r*1.2,0);ctx.lineTo(0,-r);ctx.closePath();}
+    else if(e.type==='boss'){for(let i=0;i<8;i++){const a=i*6.283/8,rr=i%2?r*.82:r;ctx.lineTo(Math.cos(a)*rr,Math.sin(a)*rr);}ctx.closePath();}
+    else ctx.arc(0,0,r,0,6.283);
+    ctx.fill();ctx.stroke();
+    // eyes
+    ctx.fillStyle='#ffe3a8';const es=Math.max(2,r*.16);ctx.beginPath();ctx.arc(r*.4,-r*.3,es,0,6.283);ctx.arc(r*.4,r*.3,es,0,6.283);ctx.fill();
+    ctx.restore();
+    if(e.hp<e.maxHp){const w=e.r*2;ctx.fillStyle='rgba(0,0,0,.5)';ctx.fillRect(e.x-w/2,e.y-e.r-10,w,4);ctx.fillStyle='#e0485a';ctx.fillRect(e.x-w/2,e.y-e.r-10,w*Math.max(0,e.hp/e.maxHp),4);}
+  }
+
+  // enemy bullets
+  for(const b of S.eb){ctx.fillStyle='#c77dff';ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,6.283);ctx.fill();ctx.fillStyle='#f1dcff';ctx.beginPath();ctx.arc(b.x,b.y,b.r*.45,0,6.283);ctx.fill();}
+
+  // arrows
+  ctx.lineCap='round';
+  for(const b of S.ar){ctx.strokeStyle=b.crit?'#ffd27a':'#ece6da';ctx.lineWidth=b.crit?4:3;ctx.beginPath();ctx.moveTo(b.x-Math.cos(b.a)*14,b.y-Math.sin(b.a)*14);ctx.lineTo(b.x,b.y);ctx.stroke();}
+
+  // player
+  const P=S.p;
+  if(P.nova){ctx.strokeStyle='rgba(143,211,255,.18)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(P.x,P.y,130+25*(P.nova-1),0,6.283);ctx.stroke();}
+  if(!(P.inv>0&&Math.floor(S.t*20)%2)){
+    ctx.save();ctx.translate(P.x,P.y);ctx.rotate(P.aim);
+    ctx.strokeStyle='#8a6a3e';ctx.lineWidth=3;ctx.beginPath();ctx.arc(4,0,P.r+6,-1.1,1.1);ctx.stroke();
+    ctx.fillStyle=P.emp>0?'#c49bff':'#f2a33a';ctx.beginPath();ctx.arc(0,0,P.r,0,6.283);ctx.fill();
+    ctx.fillStyle='#1a1208';ctx.beginPath();ctx.arc(P.r*.45,0,3.5,0,6.283);ctx.fill();
+    ctx.restore();
+  }
+  if(P.shield){ctx.strokeStyle='#4fc3d9';ctx.lineWidth=2.5;ctx.globalAlpha=.8;ctx.beginPath();ctx.arc(P.x,P.y,P.r+10,0,6.283);ctx.stroke();ctx.globalAlpha=1;}
+  if(P.blades){const R=62+P.blades*4;for(let i=0;i<P.blades;i++){const a=P.bladeA+i*6.283/P.blades;ctx.save();ctx.translate(P.x+Math.cos(a)*R,P.y+Math.sin(a)*R);ctx.rotate(a*2);
+    ctx.fillStyle='#cfd8e3';ctx.beginPath();ctx.moveTo(12,0);ctx.lineTo(0,4);ctx.lineTo(-12,0);ctx.lineTo(0,-4);ctx.closePath();ctx.fill();ctx.restore();}}
+
+  // fx
+  for(const f of S.fx){ctx.globalAlpha=Math.min(1,f.t*2.5);ctx.fillStyle=f.c;ctx.fillRect(f.x-f.s/2,f.y-f.s/2,f.s,f.s);}ctx.globalAlpha=1;
+  ctx.textAlign='center';
+  for(const t of S.txt){ctx.globalAlpha=Math.min(1,t.t*2);ctx.font=(t.crit?'700 18px ':'600 13px ')+'"Chakra Petch",sans-serif';ctx.fillStyle=t.crit?'#ffd27a':'#ece6da';ctx.fillText(t.v,t.x,t.y);}ctx.globalAlpha=1;
+
+  // screen space
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  if(S.shrine&&mode==='play'){const s=S.shrine,px=W/2+(s.x-cx)*scale,py=H/2+(s.y-cy)*scale,m=40;
+    if(px<0||py<0||px>W||py>H){const ex=Math.max(m,Math.min(W-m,px)),ey=Math.max(m+50,Math.min(H-m-30,py)),a=Math.atan2(py-ey,px-ex);
+      ctx.save();ctx.translate(ex,ey);ctx.rotate(a);ctx.fillStyle='#a873ff';ctx.beginPath();ctx.moveTo(14,0);ctx.lineTo(-8,10);ctx.lineTo(-8,-10);ctx.closePath();ctx.fill();ctx.restore();
+      ctx.fillStyle='#e9dcff';ctx.font='700 11px "Chakra Petch",sans-serif';ctx.textAlign='center';ctx.fillText('RUNE',ex,ey+24);}}
+  if(S.banner>0){ctx.globalAlpha=Math.min(1,S.banner);ctx.textAlign='center';ctx.fillStyle='#ece6da';ctx.font='700 '+Math.round(Math.min(64,W*.11))+'px "Chakra Petch",sans-serif';
+    ctx.fillText('WAVE '+S.wave,W/2,H*.32);
+    if(S.wave%5===0){ctx.fillStyle='#e0485a';ctx.font='700 18px "Chakra Petch",sans-serif';ctx.fillText('A PIT LORD RISES',W/2,H*.32+34);}
+    ctx.globalAlpha=1;}
+  if(joy.on&&mode==='play'){ctx.strokeStyle='rgba(236,230,218,.35)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(joy.ox,joy.oy,50,0,6.283);ctx.stroke();
+    const dx=joy.x-joy.ox,dy=joy.y-joy.oy,m=Math.hypot(dx,dy),k=m>50?50/m:1;ctx.fillStyle='rgba(242,163,58,.6)';ctx.beginPath();ctx.arc(joy.ox+dx*k,joy.oy+dy*k,18,0,6.283);ctx.fill();}
+  if(P.hp/P.maxHp<.3&&mode==='play'){ctx.fillStyle='rgba(224,72,90,'+(0.08+0.06*Math.sin(S.t*6))+')';ctx.fillRect(0,0,W,H);}
+}
+
+function hud(){
+  const p=S.p;$('hpFill').style.width=(100*p.hp/p.maxHp)+'%';
+  $('hpTxt').textContent=Math.ceil(p.hp)+' / '+Math.round(p.maxHp)+' HP'+(p.shield?'  ·  shield up':'')+(p.emp>0?'  ·  EMPOWERED '+Math.ceil(p.emp)+'s':'')+'  ·  streak '+S.gq.streak;
+  $('wv').textContent=S.wave;$('left').textContent=S.queue.length+S.en.length;$('kills').textContent=S.kills;
+}
+
+function frame(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(mode==='play'){update(dt);if(mode==='play'||mode==='pick')hud();}
+  draw();
+  requestAnimationFrame(frame);
+}
+function start(){requestAnimationFrame(t=>{last=t;frame(t)});}
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+})();
+</script>
