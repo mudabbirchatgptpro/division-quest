@@ -139,6 +139,7 @@ kbd{font:700 11px var(--display);background:#262a31;border:1px solid #3a3f48;bor
       <div class="opts" id="qOpts" hidden></div>
       <div class="ansrow"><input id="qIn" inputmode="decimal" autocomplete="off" aria-label="Your answer" placeholder="Paper first. Then type the answer"><button class="btn" id="qGo" type="button">Strike</button></div>
       <p id="qHint" class="hint" hidden></p>
+      <button class="opt" id="qSkip" type="button" style="margin-top:12px;text-align:center">⏭ Postpone: next question</button>
       <div class="feed" id="qFeed" hidden>
         <div class="verdict" id="qVerdict"></div>
         <div class="rule"><span>How it works</span><p id="qRule"></p></div>
@@ -168,7 +169,7 @@ kbd{font:700 11px var(--display);background:#262a31;border:1px solid #3a3f48;bor
   </div>
 </div>
 
-<script src="../../lib/pq-stream.js?v=1220c"></script>
+<script src="../../lib/pq-stream.js?v=1220d"></script>
 <script>
 (function(){
 const $=id=>document.getElementById(id);
@@ -346,7 +347,8 @@ let Q={};
 const clean=v=>v.replace(/[$,\s]/g,'');
 const isNum=v=>/^(\d+\.?\d*|\.\d+)$/.test(v);
 const same=(a,b)=>Math.abs(+a-+b)<1e-9;
-P.onSkip=()=>{if(mode==='quiz'&&!Q.done&&P.skip())openQuiz();};
+P.onSkip=later=>{if(mode==='quiz'&&!Q.done&&(later===true?P.later():P.skip()))openQuiz();};
+$('qSkip').onclick=()=>P.onSkip(true);
 function openQuiz(){
   for(const k in keys)keys[k]=false;joy.on=false;joy.id=null;
   const g=P.next();mode='quiz';
@@ -357,7 +359,7 @@ function openQuiz(){
   $('qReward').textContent='Right on the first try: rarer powers. 3 in a row: choose from 4. Streak: '+S.gq.streak;
   const pick=g.kind==='pick',box=$('qOpts');box.innerHTML='';box.hidden=!pick;
   if(pick)g.choices.forEach((c,i)=>{const b=document.createElement('button');b.type='button';b.className='opt';b.innerHTML='<span class="k">'+(i+1)+'</span>';b.appendChild(document.createTextNode(c));b.onclick=()=>{if(Q.done)return;Q.first=c;if(c!==g.a)Q.tries=1;finish(c===g.a);};box.appendChild(b);});
-  $('qIn').value='';$('qIn').disabled=false;$('qHint').hidden=true;$('qFeed').hidden=true;document.querySelector('.ansrow').hidden=pick;
+  $('qIn').value='';$('qIn').disabled=false;$('qSkip').hidden=false;$('qSkip').style.display='';$('qHint').hidden=true;$('qFeed').hidden=true;document.querySelector('.ansrow').hidden=pick;
   if(Q.tries)hint(g.missed+' was not it. One more try.');
   show('quiz',1);if(!pick)setTimeout(()=>$('qIn').focus({preventScroll:true}),50);
 }
@@ -377,7 +379,7 @@ function finish(right){
   // if another tab already answered this one, do not score it twice
   if(P.next().q===Q.g.q)P.record(Q.g.skill,Q.ok,true,Q.ok?Q.g.a:Q.first);
   if(Q.ok){S.gq.right++;S.gq.streak++;S.gq.best=Math.max(S.gq.best,S.gq.streak);}else{S.gq.wrong++;S.gq.streak=0;}
-  $('qIn').disabled=true;$('qOpts').hidden=true;$('qHint').hidden=true;document.querySelector('.ansrow').hidden=true;
+  $('qIn').disabled=true;$('qSkip').style.display='none';$('qOpts').hidden=true;$('qHint').hidden=true;document.querySelector('.ansrow').hidden=true;
   $('qVerdict').textContent=Q.ok?'Cracked it! Rarer powers unlocked.':right?'You fixed it! You will see one like this again.':'This one comes back. Read how it works:';
   $('qVerdict').className='verdict '+(right?'good':'bad');
   $('qRule').innerHTML=Q.it.w;$('qFeed').hidden=false;$('qIn').blur();
