@@ -5,6 +5,7 @@ function buildRound(r){var o=[];for(var i=0;i<PER[r];i++)o.push({slot:1});return
 /* the current question is drawn from the line only when he reaches it */
 function fill(){var it=S.q[S.i];if(it&&it.slot&&S.round<5){S.q[S.i]=wrapItem(PQS.next(),S.round);save();}return S.q[S.i];}
 /* on load: if another game answered the open question meanwhile, take the next one */
+PQS.onSkip=function(){var it=S&&S.q[S.i];if(!S||S.phase!=='play'||G.busy||!it||it.slot||it.done||it.recd||!PQS.skip())return;S.q[S.i]={slot:1};T0=Date.now();save();draw();};
 function resync(){var it=S.q[S.i];if(S.phase==='play'&&it&&!it.slot&&!it.done&&PQS.next().q!==it.q){S.q[S.i]={slot:1};save();}}
 function rec(it,ok,raw){if(it.recd)return;it.recd=true;if(PQS.next().q===it.q)PQS.record(it.skill,!!ok,true,raw===undefined?(ok?it.a:''):raw);}
 function isRight(it,raw){return it.choices?String(raw)===it.ansStr:PQS.parseNum(raw)!==null&&PQS.numEq(PQS.parseNum(raw),it.ansStr);}

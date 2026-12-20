@@ -168,7 +168,7 @@ kbd{font:700 11px var(--display);background:#262a31;border:1px solid #3a3f48;bor
   </div>
 </div>
 
-<script src="../../lib/pq-stream.js?v=1220b"></script>
+<script src="../../lib/pq-stream.js?v=1220c"></script>
 <script>
 (function(){
 const $=id=>document.getElementById(id);
@@ -346,6 +346,7 @@ let Q={};
 const clean=v=>v.replace(/[$,\s]/g,'');
 const isNum=v=>/^(\d+\.?\d*|\.\d+)$/.test(v);
 const same=(a,b)=>Math.abs(+a-+b)<1e-9;
+P.onSkip=()=>{if(mode==='quiz'&&!Q.done&&P.skip())openQuiz();};
 function openQuiz(){
   for(const k in keys)keys[k]=false;joy.on=false;joy.id=null;
   const g=P.next();mode='quiz';
